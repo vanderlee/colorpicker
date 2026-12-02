@@ -3,17 +3,20 @@
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
         <title>JQCP QUnit test</title>
-		<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.7.1/jquery.js"></script>
-		<script src="https://ajax.googleapis.com/ajax/libs/jqueryui/1.8.16/jquery-ui.js"></script>
-		<link href="http://ajax.googleapis.com/ajax/libs/jqueryui/1.8.16/themes/ui-lightness/jquery-ui.css" rel="stylesheet" type="text/css"/>
-		<link rel="stylesheet" href="http://code.jquery.com/qunit/qunit-1.11.0.css"/>
-		<script src="http://code.jquery.com/qunit/qunit-1.11.0.js"></script>
+		<script src="../node_modules/jquery/dist/jquery.js"></script>
+		<script src="../node_modules/jquery-ui/dist/jquery-ui.js"></script>
+		<link href="../node_modules/jquery-ui/themes/base/all.css" rel="stylesheet" type="text/css"/>
+		<link rel="stylesheet" href="../node_modules/qunitjs/qunit/qunit.css"/>
+		<script src="../node_modules/qunitjs/qunit/qunit.js"></script>
 	</head>
 	<body>
 		<div id="qunit"></div>
 		<div id="qunit-fixture"></div>
-		<script src="../jquery.colorpicker.js"></script>
-		<script src="events.js"></script>
+		<script src="../colorpicker.js"></script>
+    <script src="../jquery.colorpicker.js"></script>
+		<link rel="stylesheet" href="../jquery.colorpicker.css"/>
+    <script>QUnit.done(function (result) { window.qunitResult = result; });</script>
+    <script src="events.js"></script>
 		<script src="issues.js"></script>
 	</body>
 </html>

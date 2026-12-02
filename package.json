@@ -1,7 +1,7 @@
 {
   "name": "vanderlee-colorpicker",
-  "version": "1.2.21",
-  "description": "jQuery UI color picker with RGB, HSL, HSV, CMYK, L*a*b, alpha, swatches, localization, and theming support.",
+  "version": "2.0.0",
+  "description": "Standalone color picker with an optional jQuery UI widget.",
   "homepage": "https://github.com/vanderlee/colorpicker",
   "author": "Martijn van der Lee <martijn@vanderlee.com>",
   "repository": {
@@ -11,9 +11,12 @@
   "bugs": {
     "url": "https://github.com/vanderlee/colorpicker/issues"
   },
-  "main": "jquery.colorpicker.js",
+  "main": "colorpicker.js",
   "style": "jquery.colorpicker.css",
   "files": [
+    "colorpicker.js",
+    "colorpicker.mjs",
+    "jquery.colorpicker.mjs",
     "jquery.colorpicker.js",
     "jquery.colorpicker.css",
     "i18n/",
@@ -23,7 +26,9 @@
     "swatches/",
     "CHANGELOG.md",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "standalone.html",
+    "demo.html"
   ],
   "keywords": [
     "jquery",
@@ -34,16 +39,48 @@
   ],
   "license": "MIT",
   "scripts": {
+    "build:standalone": "node scripts/build-standalone.js",
     "test": "node scripts/validate-package.js",
-    "pack:check": "npm pack --dry-run"
-  },
-  "dependencies": {
-    "jquery": ">=1.7.1",
-    "jquery-ui": ">=1.8.0"
+    "pack:check": "npm pack --dry-run",
+    "test:browser": "node scripts/test-browser.js"
   },
   "devDependencies": {
     "eslint": "^5.15.1",
+    "jquery": "3.7.1",
+    "jquery-ui": "1.14.1",
+    "playwright-core": "1.58.2",
+    "qunitjs": "1.23.1",
     "stylelint": "^9.10.1",
     "stylelint-config-recommended": "^2.1.0"
+  },
+  "module": "colorpicker.mjs",
+  "exports": {
+    ".": {
+      "import": "./colorpicker.mjs",
+      "require": "./colorpicker.js"
+    },
+    "./jquery-ui": {
+      "import": "./jquery.colorpicker.mjs",
+      "require": "./jquery.colorpicker.js"
+    },
+    "./style.css": "./jquery.colorpicker.css",
+    "./jquery.colorpicker.css": "./jquery.colorpicker.css",
+    "./i18n/*": "./i18n/*",
+    "./swatches/*": "./swatches/*",
+    "./parsers/*": "./parsers/*",
+    "./parts/*": "./parts/*",
+    "./images/*": "./images/*"
+  },
+  "peerDependencies": {
+    "jquery": "^3.7.1",
+    "jquery-ui": "^1.13.3 || ^1.14.1"
+  },
+  "peerDependenciesMeta": {
+    "jquery": {
+      "optional": true
+    },
+    "jquery-ui": {
+      "optional": true
+    }
   }
 }

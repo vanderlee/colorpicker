@@ -1,6 +1,6 @@
 ;
-jQuery(function ($) {
-	$.colorpicker.regional['el'] = {
+(function (ColorPicker) {
+	ColorPicker.regional['el'] = {
 		"alphaA": "A",
 		"button": "Χρώμα",
 		"cancel": "Άκυρο",
@@ -25,4 +25,4 @@ jQuery(function ($) {
 		"title": "Επιλέξτε χρώμα",
 		"transparent": "Διαφάνεια"
 	};
-});
+}(typeof module === 'object' && module.exports ? require('../colorpicker.js') : globalThis.ColorPicker));

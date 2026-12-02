@@ -236,3 +236,95 @@
 .ui-colorpicker-disabled * {
   cursor: default !important;
 }
+
+/* Structural styles shared by standalone and themed popups. */
+.ui-colorpicker-dialog {
+  position: absolute;
+}
+
+.ui-colorpicker .ui-dialog-titlebar {
+  touch-action: none;
+}
+
+.ui-colorpicker-map,
+.ui-colorpicker-bar {
+  touch-action: none;
+}
+
+.colorpicker-overlay {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+
+.colorpicker-native-overlay {
+  background: rgb(0 0 0 / 35%);
+}
+
+.colorpicker-native.ui-colorpicker-dialog,
+.colorpicker-native.ui-dialog {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  padding: .5rem;
+  color: #24292f;
+  background: #fff;
+  border: 1px solid #bbb;
+  border-radius: .35rem;
+}
+
+.colorpicker-native.ui-colorpicker-dialog {
+  box-shadow: 0 4px 18px rgb(0 0 0 / 20%);
+}
+
+.colorpicker-native .ui-dialog-titlebar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding: .3rem .5rem;
+  margin-bottom: .35rem;
+  background: #eef0f2;
+  cursor: move;
+}
+
+.colorpicker-native .ui-dialog-titlebar-close {
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.colorpicker-native .ui-dialog-titlebar-close::before {
+  content: '×';
+}
+
+.colorpicker-native .ui-dialog-titlebar-close .ui-icon {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.colorpicker-native .ui-dialog-buttonpane {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-top: .5rem;
+}
+
+.colorpicker-native .ui-dialog-buttonpane button {
+  margin-left: .3rem;
+}
+
+.colorpicker-native .ui-dialog-buttonset {
+  margin-inline-start: auto;
+}
+
+.colorpicker-native .ui-colorpicker-alpha label {
+  width: auto;
+  margin-inline-end: .25rem;
+}
+
+.ui-colorpicker-slider {
+  display: block;
+  width: 100%;
+}

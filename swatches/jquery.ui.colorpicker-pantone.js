@@ -1,6 +1,6 @@
-jQuery(function($) {
-  $.colorpicker.swatchesNames['pantone'] = 'Pantone';
-  $.colorpicker.swatches['pantone'] = [
+(function (ColorPicker) {
+  ColorPicker.swatchesNames['pantone'] = 'Pantone';
+  ColorPicker.swatches['pantone'] = [
     {name: '100', r: 0.956862745098039, g: 0.929411764705882, b: 0.486274509803922},
     {name: '101', r: 0.956862745098039, g: 0.929411764705882, b: 0.27843137254902},
     {name: '102', r: 0.976470588235294, g: 0.909803921568627, b: 0.0784313725490196},
@@ -939,4 +939,4 @@ jQuery(function($) {
     {name: '814', r: 0.549019607843137, g: 0.376470588235294, b: 0.756862745098039},
     {name: '814 2X', r: 0.43921568627451, g: 0.247058823529412, b: 0.686274509803922}
   ];
-});
+}(typeof module === 'object' && module.exports ? require('../colorpicker.js') : globalThis.ColorPicker));

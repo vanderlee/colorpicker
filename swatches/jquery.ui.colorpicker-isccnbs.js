@@ -1,7 +1,7 @@
 
-jQuery(function ($) {
-  $.colorpicker.swatchesNames['isccnbs'] = 'ISCC-NBS';
-  $.colorpicker.swatches['isccnbs'] = [
+(function (ColorPicker) {
+  ColorPicker.swatchesNames['isccnbs'] = 'ISCC-NBS';
+  ColorPicker.swatches['isccnbs'] = [
     {name: 'Vivid Pink', r: 1, g: 0.70980392156863, b: 0.72941176470588},
     {name: 'Strong Pink', r: 0.91764705882353, g: 0.57647058823529, b: 0.6},
     {name: 'Deep Pink', r: 0.89411764705882, g: 0.44313725490196, b: 0.47843137254902},
@@ -270,4 +270,4 @@ jQuery(function ($) {
     {name: 'Dark Gray', r: 0.33333333333333, g: 0.33333333333333, b: 0.33333333333333},
     {name: 'Black', r: 0.13333333333333, g: 0.13333333333333, b: 0.13333333333333}
   ];
-});
+}(typeof module === 'object' && module.exports ? require('../colorpicker.js') : globalThis.ColorPicker));

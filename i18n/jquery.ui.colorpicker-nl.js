@@ -1,5 +1,5 @@
-;jQuery(function($) {
-	$.colorpicker.regional['nl'] = {
+;(function (ColorPicker) {
+	ColorPicker.regional['nl'] = {
 		ok:				'OK',
 		cancel:			'Annuleren',
 		none:			'Geen',
@@ -24,4 +24,4 @@
 		cmykK:			'K',
 		alphaA:			'A'
 	};
-});
+}(typeof module === 'object' && module.exports ? require('../colorpicker.js') : globalThis.ColorPicker));

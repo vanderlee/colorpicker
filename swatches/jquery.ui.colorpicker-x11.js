@@ -1,6 +1,6 @@
-jQuery(function($) {
-  $.colorpicker.swatchesNames['x11'] = 'X11';	
-  $.colorpicker.swatches['x11'] = [
+(function (ColorPicker) {
+  ColorPicker.swatchesNames['x11'] = 'X11';
+  ColorPicker.swatches['x11'] = [
     {name: 'Alice Blue', r: 0.94, g: 0.97, b: 1},
     {name: 'Antique White', r: 0.98, g: 0.92, b: 0.84},
     {name: 'Aqua', r: 0, g: 1, b: 1},
@@ -147,4 +147,4 @@ jQuery(function($) {
     {name: 'Yellow', r: 1, g: 1, b: 0},
     {name: 'Yellow Green', r: 0.6, g: 0.8, b: 0.2}
   ];
-});
+}(typeof module === 'object' && module.exports ? require('../colorpicker.js') : globalThis.ColorPicker));
