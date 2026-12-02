@@ -1,4 +1,3 @@
-/nbproject/private/
 /nbproject/
 .svn
 .idea/*
@@ -6,3 +5,5 @@
 /node_modules/
 /bower_components/
 /npm-debug.log
+/scripts/*
+!/scripts/validate-package.js

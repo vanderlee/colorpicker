@@ -1,8 +1,14 @@
 # Change Log
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](http://keepachangelog.com/) 
+The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
+
+## 2.0.0 (unreleased)
+
+- Added a dependency-free picker with native events and standalone styling.
+- Moved the jQuery UI widget and theme integration to an optional wrapper.
+- Migrated bundled extensions to the standalone registries and removed AMD and Bower distribution.
 
 ## 1.2.21 - 2026-08-03
 ### Added

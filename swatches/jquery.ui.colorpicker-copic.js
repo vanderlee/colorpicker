@@ -1,6 +1,6 @@
-jQuery(function($) {
-  $.colorpicker.swatchesNames['copic'] = 'Copic';
-  $.colorpicker.swatches['copic'] = [
+(function (ColorPicker) {
+  ColorPicker.swatchesNames['copic'] = 'Copic';
+  ColorPicker.swatches['copic'] = [
     {name: 'Colorless Blender', r: 1, g: 1, b: 1},
     {name: 'Black', r: 0.1921568627451, g: 0.16862745098039, b: 0.16862745098039},
     {name: 'Special Black', r: 0.011764705882353, g: 0.027450980392157, b: 0.031372549019608},
@@ -360,4 +360,4 @@ jQuery(function($) {
     {name: 'Orange', r: 0.95294117647059, g: 0.43921568627451, b: 0.13333333333333},
     {name: 'Mellow Peach', r: 0.9921568627451, g: 0.77647058823529, b: 0.55294117647059}
   ];
-});		
+}(typeof module === 'object' && module.exports ? require('../colorpicker.js') : globalThis.ColorPicker));

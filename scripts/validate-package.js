@@ -6,7 +6,10 @@ const { spawnSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
 const sourceEntries = [
+  'colorpicker.js',
+  'colorpicker.mjs',
   'jquery.colorpicker.js',
+  'jquery.colorpicker.mjs',
   'i18n',
   'parsers',
   'parts',
@@ -14,7 +17,6 @@ const sourceEntries = [
 ];
 const jsonFiles = [
   'package.json',
-  'bower.json',
   '.eslintrc.json',
   '.stylelintrc'
 ];
@@ -30,7 +32,7 @@ function collectJavaScript(entry, files) {
     return;
   }
 
-  if (entry.endsWith('.js')) {
+  if (/\.m?js$/.test(entry)) {
     files.push(entry);
   }
 }

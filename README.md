@@ -1,6 +1,6 @@
 <p align="center"><img src="images/logotype-a.png"></p>
 
-<p align="center">A full-featured colorpicker for jQueryUI with full theming support.</p>
+<p align="center">A standalone color picker with an optional jQuery UI widget.</p>
 
 [![Release](https://badge.fury.io/js/vanderlee-colorpicker.svg)](https://badge.fury.io/js/vanderlee-colorpicker)
 [![License](https://img.shields.io/github/license/vanderlee/colorpicker.svg)](https://choosealicense.com/licenses/mit/)
@@ -12,7 +12,7 @@ Sourcecode created from scratch by Martijn W. van der Lee.
 
 Features
 --------
--	jQueryUI (themeroller-based) look & feel
+-	Standalone styling and optional jQuery UI ThemeRoller themes
 -	Familiar interface layout
 -	Highly configurable
 	-	Control parts
@@ -34,62 +34,56 @@ Features
 -	Disable/enable
 -	Keyboard support
 
-Requirements
-------------
-jQuery 1.7.1 or higher required (will not work with v1.6 or before).
-
-jQueryUI 1.8.0 or higher required.
-
-For jQuery 3.0.0 or higher, you must use jQueryUI 1.12.0 or higher.
-
-IE support; make sure you have a doctype defined, or the colorpicker will not
-display correctly.
-
 Installation
 ------------
 
-With **npm**: `npm install vanderlee-colorpicker`
+Run `npm install vanderlee-colorpicker`. The standalone picker runs in modern Chrome, Edge, Firefox, and Safari.
 
-With **yarn**: `yarn add vanderlee-colorpicker`
+```js
+import ColorPicker from 'vanderlee-colorpicker';
+import 'vanderlee-colorpicker/style.css';
 
-With **bower** (deprecated): `bower install colorpicker`
+const input = document.querySelector('#color');
+input.addEventListener('colorpicker:select', event => {
+  console.log(event.detail.formatted);
+});
+const picker = new ColorPicker(input, {alpha: true});
+picker.setColor('#4078c0');
+```
 
-Zip archive: https://github.com/vanderlee/colorpicker/archive/master.zip
+Use a stylesheet link when serving files directly. Load `colorpicker.js` as a classic script for the global `ColorPicker`, or import `colorpicker.mjs` as a browser module. In CommonJS, `require('vanderlee-colorpicker')` returns the constructor.
 
-What's new in 1.2.21
---------------------
+The instance exposes `open()`, `close(cancel)`, `getColor(format)`, `setColor(color)`, `option()`, `enable()`, `disable()`, and `destroy()`. Call `option(name)` to read one option, `option(name, value)` to set one, and `option({ ... })` to set several. An input opens a popup and a non-input element hosts an inline picker by default.
 
-- Touch dragging for the color map and value bar.
-- Compatibility with jQuery UI 1.14 when optional footer controls are disabled.
-- The opt-in `altContrast` option for readable text on colorized alt fields.
-- Hardened npm package contents, automated validation, and release publishing.
+Native events bubble from the host element and carry the color data in `event.detail`. Events use the `colorpicker:` prefix with `init`, `ready`, `open`, `select`, `stop`, `ok`, `cancel`, or `close`. Attach initialization listeners before constructing the picker. Callback options receive `(event, detail)` and run with the host element as `this`.
 
-See the [CHANGELOG](CHANGELOG.md) for the complete release history.
+Upgrading from 1.x
+------------------
 
-jQueryUI custom build
----------------------
-If you download a custom build of jQueryUI, you need these components:
+To keep `$(element).colorpicker(options)`, install jQuery and jQuery UI separately. The wrapper was verified with jQuery 3.7.1 and jQuery UI 1.14.1. Load a jQuery UI theme and the picker stylesheet.
 
-*	Dialog (includes Core, Widget, Mouse, Position, Draggable and Resizable)
-*	Fade Effect (only if you use the `showAnim` option, includes Effects Core)
+```sh
+npm install jquery@3.7.1 jquery-ui@1.14.1
+```
 
-To use the `parts/jquery.ui.colorpicker-rgbslider.js` plugin, you must add:
+- With classic scripts, load jQuery, jQuery UI, `colorpicker.js`, then `jquery.colorpicker.js`. The final script registers the widget automatically.
+- With modules, import `installColorPicker` from `vanderlee-colorpicker/jquery-ui` and call `installColorPicker($)` with the jQuery instance on which you loaded jQuery UI. In CommonJS, the same subpath returns the installer.
+- AMD loaders and Bower users can switch to modules or classic scripts.
 
-*	Slider (includes Core, Widget and Mouse)
+Existing method calls, callbacks, and jQuery events such as `colorpickerselect` are available through the wrapper. A custom jQuery UI build needs Widget Factory. Include Position for jQuery UI positioning options, Button and Controlgroup for themed controls, and the Effects modules for the named effects you use.
 
-To use the demo page included in the documentation, you must add:
+Bundled extensions
+------------------
 
-*	Tabs (includes Core and Widget)
+Load extension scripts after the core. For example, import `vanderlee-colorpicker/i18n/jquery.ui.colorpicker-nl.js` before using `regional: 'nl'`. Use the same approach for `swatches/`, `parsers/`, and `parts/`. Classic script filenames are unchanged.
 
-Browser support
----------------
-Tested various versions of this plugin with the following browsers:
+The wrapper exposes the same registries through `$.colorpicker`. Custom UI parts register on `ColorPicker.parts` and use native DOM APIs. A part constructor receives the picker. In its `init()` hook, use `picker.panel` to find its layout cell. Implement `repaint()` and `disable(disabled)` as needed. For a live control, call `picker.changeColor(color, false)` during interaction and `picker.changeColor(color)` when the interaction ends. See the [RGB slider part](parts/jquery.ui.colorpicker-rgbslider.js).
 
--	Chrome 31-54
--	FireFox 25-48
--	Opera 17-39
--	Internet Explorer 10-11
--	Edge 20-25
+Open [standalone.html](standalone.html) directly in a browser to try the standalone picker and its themes offline. Run `npm run build:standalone` to refresh its embedded picker code and assets after changing their source files.
+
+Serve the repository over HTTP for the [themed wrapper demo](demo.html). Run `npm test` for source validation and `npm run test:browser` with Microsoft Edge installed for browser tests. Set `COLORPICKER_BROWSER=chrome` to use Chrome.
+
+See the [changelog](CHANGELOG.md) for release history.
 
 Keyboard support
 ----------------
@@ -194,10 +188,10 @@ You can either specify one of the predefined formats:
 *	``RGBA``	rgba(123,45,67,0.123%)
 *	``RGB%``	rgb(12%,34%,56%) if opaque, otherwise false.
 *	``RGBA%``	rgba(12%,34%,56%,0.123%)
-*	``HSL``		hsl(123,45,67) if opaque, otherwise false.
-*	``HSLA``	hsla(123,45,67,0.123%)
-*	``HSL%``	hsl(12%,34%,56%) if opaque, otherwise false.
-*	``HSLA%``	hsla(12%,34%,56%,0.123%)
+*	``HSL``		hsl(123,45%,67%) if opaque, otherwise false.
+*	``HSLA``	hsla(123,45%,67%,0.123)
+*	``HSL%``	Same output as HSL.
+*	``HSLA%``	Same output as HSLA.
 *	``NAME``	Closest color name
 *	``EXACT``	Exact name if possible, otherwise false.
 
@@ -223,10 +217,9 @@ All patterns are case sensitive.
 For example, to create the common hex color format, use "#rxgxbx".
 For an rgba() format, use "rgba(rd,gd,bd,af)"
 
-You can also specify an array of formats where the first non-FALSE one
-is returned. Note that the only formats able to return FALSE are the
-predefined formats HEX3 and EXACT. For example, this array will output
-HEX3 format if possible or HEX format otherwise:
+You can also specify an array of formats. The picker uses the first format
+that can represent the color. For example, this array uses HEX3 when the
+RGB channels fit in three digits and falls back to HEX otherwise.
 
 *	``['HEX3', 'HEX']``
 
@@ -347,9 +340,7 @@ preset 'popup' or 'inline' depending on the context in which the
 colorpicker is used.
 
 ###	position (null)
-Specify the position of the dialog as a jQueryUI position object.
-See [jQueryUI .position() API documentation](http://api.jqueryui.com/position/)
-for information on how to use.
+The standalone picker accepts `my`, `at`, `of`, `within`, and `collision` for popup positioning. The wrapper also accepts the [jQuery UI Position API](https://api.jqueryui.com/position/).
 ColorPicker adds an additional option to the `of` option; the value `'element'`
 will refer to the element to which the ColorPicker is attached, including if it
 is invisible).
@@ -371,7 +362,7 @@ features are enabled.
 Whether or not to show the inputs for RGB.
 
 ###	showAnim ('fadeIn')
-Same as jQueryUI DatePicker.
+Use `fadeIn`, `slideDown`, or an empty string for an immediate transition. The wrapper also accepts effects supplied by jQuery UI.
 
 ###	showCancelButton (true)
 Show the Cancel button if buttonpane is visible.
@@ -395,7 +386,7 @@ Specify multiple events by separating with space.
 *	``both``	same as ``all`` (deprecated, kept backwards compatibility)
 
 ###	showOptions ({})
-Same as jQueryUI DatePicker.
+Options passed to named jQuery UI effects through the wrapper.
 
 ###	swatches (null)
 'null' to show swatches of HTML colors or provide your own object
@@ -520,14 +511,67 @@ No plugins included.
 Regional (in the i18n directory) plugins contain localized texts
 (a.k.a. translations). A number of languages is provided.
 
-Included regionals:
-*	``de``		German (Deutsch).
-*	``el``		Greece.
-*	``en``		English (default).
-*	``fr``		French.
-*	``nl``		Dutch.
-*	``pt-br``	Brazilian Portuguese.
-*	``ru``		Russian.
+Included translations by `regional` value:
+
+- `ar` Arabic
+- `be` Belarusian
+- `bg` Bulgarian
+- `bn` Bengali
+- `bs` Bosnian
+- `ca` Catalan
+- `cs` Czech
+- `cy` Welsh
+- `da` Danish
+- `de` German
+- `el` Greek
+- `en` English (also built in as the default)
+- `en-GB` British English
+- `en-US` US English
+- `es` Spanish
+- `et` Estonian
+- `eu` Basque
+- `fa` Persian
+- `fi` Finnish
+- `fil` Filipino
+- `fr` French
+- `ga` Irish
+- `gl` Galician
+- `he` Hebrew
+- `hi` Hindi
+- `hr` Croatian
+- `hu` Hungarian
+- `id` Indonesian
+- `is` Icelandic
+- `it` Italian
+- `ja` Japanese
+- `ko` Korean
+- `lt` Lithuanian
+- `lv` Latvian
+- `mk` Macedonian
+- `ms` Malay
+- `nb` Norwegian Bokmål
+- `nl` Dutch
+- `nn` Norwegian Nynorsk
+- `pl` Polish
+- `pt-br` Brazilian Portuguese (load `jquery.ui.colorpicker-pt-BR.js`)
+- `pt-PT` European Portuguese
+- `ro` Romanian
+- `ru` Russian
+- `sk` Slovak
+- `sl` Slovenian
+- `sq` Albanian
+- `sr` Serbian
+- `sv` Swedish
+- `sw` Swahili
+- `ta` Tamil
+- `te` Telugu
+- `th` Thai
+- `tr` Turkish
+- `uk` Ukrainian
+- `ur` Urdu
+- `vi` Vietnamese
+- `zh-CN` Simplified Chinese
+- `zh-TW` Traditional Chinese
 
 ###	swatches
 Swatches are collections of predefined and named colors. By default the
@@ -535,10 +579,18 @@ standard ``html`` colors are loaded.
 Setting `swatches` using the `option` method will switch the displayed swatches.
 
 Included plugins:
+*	``bs381c``		BS 381C:1996 reference colors
 *	``crayola``		Crayola pencil color names
+*	``jis-z8102``	JIS Z 8102:2001 conventional color names
+*	``ncs-2050``	Natural Colour System Index 2050
 *	``pantone``		Pantone color codes
 *	``ral-classic``	Classic RAL paint numbers
+*	``ral-design``	RAL Design System Plus
 *	``x11``			X11 color palette (using "gray", not "grey").
+
+Swatches for physical color standards use approximate sRGB values. The
+BS 381C, JIS Z 8102, NCS Index 2050, and RAL Design extensions document
+their display data sources in the corresponding scripts.
 
 ###	writers
 Writers take a Color object and output a textual representation of the color.
@@ -550,4 +602,4 @@ Objects
 -------
 Colorpicker uses a Color object internally to represent a color and convert
 between the supported color models.
-You can create a new Color object through $.colorpicker.Color.
+Create a color with `new ColorPicker.Color()`. The wrapper also exposes it as `$.colorpicker.Color`.

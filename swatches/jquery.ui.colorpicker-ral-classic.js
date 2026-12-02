@@ -1,6 +1,6 @@
-jQuery(function($) {
-  $.colorpicker.swatchesNames['ral-classic'] = 'RAL Classic';	
-  $.colorpicker.swatches['ral-classic'] = [
+(function (ColorPicker) {
+  ColorPicker.swatchesNames['ral-classic'] = 'RAL Classic';
+  ColorPicker.swatches['ral-classic'] = [
     {name:'1000', r:0.80392156862745, g:0.72941176470588, b:0.53333333333333},
     {name:'1001', r:0.8156862745098, g:0.69019607843137, b:0.51764705882353},
     {name:'1002', r:0.82352941176471, g:0.66666666666667, b:0.42745098039216},
@@ -215,4 +215,4 @@ jQuery(function($) {
     {name:'9022', r:0.52156862745098, g:0.52156862745098, b:0.51372549019608},
     {name:'9023', r:0.47450980392157, g:0.48235294117647, b:0.47843137254902}
   ];
-});
+}(typeof module === 'object' && module.exports ? require('../colorpicker.js') : globalThis.ColorPicker));

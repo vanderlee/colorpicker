@@ -1,7 +1,7 @@
 
-jQuery(function ($) {
-  $.colorpicker.swatchesNames['prismacolor'] = 'Prismacolor';
-  $.colorpicker.swatches['prismacolor'] = [
+(function (ColorPicker) {
+  ColorPicker.swatchesNames['prismacolor'] = 'Prismacolor';
+  ColorPicker.swatches['prismacolor'] = [
     {name: 'Process Red', r: 0.98823529411765, g: 0.54901960784314, b: 1},
     {name: 'Blush Pink', r: 1, g: 0.65882352941176, b: 0.83137254901961},
     {name: 'Warm Grey 20%', r: 0.92941176470588, g: 0.94117647058824, b: 0.94117647058824},
@@ -203,4 +203,4 @@ jQuery(function ($) {
     {name: 'Black', r: 0.023529411764706, g: 0.031372549019608, b: 0.031372549019608},
     {name: 'Warm Grey 10%', r: 0.98823529411765, g: 0.98823529411765, b: 0.98823529411765}
   ];
-});		
+}(typeof module === 'object' && module.exports ? require('../colorpicker.js') : globalThis.ColorPicker));

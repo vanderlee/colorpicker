@@ -1,5 +1,5 @@
-;jQuery(function($) {
-	$.colorpicker.regional['sr'] = {
+;(function (ColorPicker) {
+	ColorPicker.regional['sr'] = {
 		ok:				'OK',
 		cancel:			'Odustani',
 		none:			'Nijedno',
@@ -24,4 +24,4 @@
 		cmykK:			'K',
 		alphaA:			'A'
 	};
-});
+}(typeof module === 'object' && module.exports ? require('../colorpicker.js') : globalThis.ColorPicker));

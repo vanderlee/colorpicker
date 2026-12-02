@@ -1,6 +1,6 @@
-jQuery(function($) {
-  $.colorpicker.swatchesNames['crayola'] = 'Crayola';
-  $.colorpicker.swatches['crayola'] = [
+(function (ColorPicker) {
+  ColorPicker.swatchesNames['crayola'] = 'Crayola';
+  ColorPicker.swatches['crayola'] = [
     {name: 'Almond', r: 0.937254901960784, g: 0.858823529411765, b: 0.772549019607843},
     {name: 'Antique Brass', r: 0.803921568627451, g: 0.584313725490196, b: 0.458823529411765},
     {name: 'Apricot', r: 0.992156862745098, g: 0.850980392156863, b: 0.709803921568627},
@@ -122,4 +122,4 @@ jQuery(function($) {
     {name: 'Yellow Green', r: 0.772549019607843, g: 0.890196078431372, b: 0.517647058823529},
     {name: 'Yellow Orange', r: 1, g: 0.713725490196078, b: 0.325490196078431}
   ];
-});
+}(typeof module === 'object' && module.exports ? require('../colorpicker.js') : globalThis.ColorPicker));

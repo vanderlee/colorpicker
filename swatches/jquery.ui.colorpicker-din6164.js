@@ -1,7 +1,7 @@
 
-jQuery(function ($) {
-  $.colorpicker.swatchesNames['din6164'] = 'DIN 6164';
-  $.colorpicker.swatches['din6164'] = [
+(function (ColorPicker) {
+  ColorPicker.swatchesNames['din6164'] = 'DIN 6164';
+  ColorPicker.swatches['din6164'] = [
     {name: 'TSD 1-1-1', r: 0.8, g: 0.78823529411765, b: 0.71372549019608},
     {name: 'TSD 1-1-2', r: 0.69019607843137, g: 0.67843137254902, b: 0.63137254901961},
     {name: 'TSD 1-1-3', r: 0.56470588235294, g: 0.55686274509804, b: 0.50196078431373},
@@ -576,4 +576,4 @@ jQuery(function ($) {
     {name: 'TSD 24-6-4', r: 0.43137254901961, g: 0.49411764705882, b: 0.16078431372549},
     {name: 'TSD 14-1-7', r: 0.23137254901961, g: 0.22352941176471, b: 0.25882352941176}
   ];
-});
+}(typeof module === 'object' && module.exports ? require('../colorpicker.js') : globalThis.ColorPicker));
