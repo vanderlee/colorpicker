@@ -1574,13 +1574,14 @@
                     var html = '';
 
                     if (inst.options.hsv) {
-                        html += '<div class="ui-colorpicker-hsv-h"><input class="ui-colorpicker-mode" type="radio" value="h"/><label>'
+                        const modeId = 'colorpicker-mode-' + inst.colorpicker_index;
+                        html += '<div class="ui-colorpicker-hsv-h"><input class="ui-colorpicker-mode" type="radio" value="h" id="' + modeId + '-h"/><label for="' + modeId + '-h">'
                             + inst._getRegional('hsvH')
                             + '</label><input class="ui-colorpicker-number" type="number" min="0" max="360" size="10"/><span class="ui-colorpicker-unit">&deg;</span></div>'
-                            + '<div class="ui-colorpicker-hsv-s"><input class="ui-colorpicker-mode" type="radio" value="s"/><label>'
+                            + '<div class="ui-colorpicker-hsv-s"><input class="ui-colorpicker-mode" type="radio" value="s" id="' + modeId + '-s"/><label for="' + modeId + '-s">'
                             + inst._getRegional('hsvS')
                             + '</label><input class="ui-colorpicker-number" type="number" min="0" max="100" size="10"/><span class="ui-colorpicker-unit">%</span></div>'
-                            + '<div class="ui-colorpicker-hsv-v"><input class="ui-colorpicker-mode" type="radio" value="v"/><label>'
+                            + '<div class="ui-colorpicker-hsv-v"><input class="ui-colorpicker-mode" type="radio" value="v" id="' + modeId + '-v"/><label for="' + modeId + '-v">'
                             + inst._getRegional('hsvV')
                             + '</label><input class="ui-colorpicker-number" type="number" min="0" max="100" size="10"/><span class="ui-colorpicker-unit">%</span></div>';
                     }
@@ -1640,9 +1641,10 @@
                     var html = '';
 
                     if (inst.options.rgb) {
-                        html += '<div class="ui-colorpicker-rgb-r"><input class="ui-colorpicker-mode" type="radio" value="r"/><label>' + inst._getRegional('rgbR') + '</label><input class="ui-colorpicker-number" type="number" min="0" max="255"/></div>'
-                            + '<div class="ui-colorpicker-rgb-g"><input class="ui-colorpicker-mode" type="radio" value="g"/><label>' + inst._getRegional('rgbG') + '</label><input class="ui-colorpicker-number" type="number" min="0" max="255"/></div>'
-                            + '<div class="ui-colorpicker-rgb-b"><input class="ui-colorpicker-mode" type="radio" value="b"/><label>' + inst._getRegional('rgbB') + '</label><input class="ui-colorpicker-number" type="number" min="0" max="255"/></div>';
+                        const modeId = 'colorpicker-mode-' + inst.colorpicker_index;
+                        html += '<div class="ui-colorpicker-rgb-r"><input class="ui-colorpicker-mode" type="radio" value="r" id="' + modeId + '-r"/><label for="' + modeId + '-r">' + inst._getRegional('rgbR') + '</label><input class="ui-colorpicker-number" type="number" min="0" max="255"/></div>'
+                            + '<div class="ui-colorpicker-rgb-g"><input class="ui-colorpicker-mode" type="radio" value="g" id="' + modeId + '-g"/><label for="' + modeId + '-g">' + inst._getRegional('rgbG') + '</label><input class="ui-colorpicker-number" type="number" min="0" max="255"/></div>'
+                            + '<div class="ui-colorpicker-rgb-b"><input class="ui-colorpicker-mode" type="radio" value="b" id="' + modeId + '-b"/><label for="' + modeId + '-b">' + inst._getRegional('rgbB') + '</label><input class="ui-colorpicker-number" type="number" min="0" max="255"/></div>';
                     }
 
                     return '<div class="ui-colorpicker-rgb">' + html + '</div>';
@@ -1800,13 +1802,16 @@
                         var html = '';
 
                         if (inst.options.alpha) {
+                            const modeId = 'colorpicker-mode-' + inst.colorpicker_index + '-a';
+                            html += '<div class="ui-colorpicker-a"><input class="ui-colorpicker-mode" name="mode" type="radio" value="a" id="' + modeId + '"/>';
+
                             if (inst.integration) {
-                                html += '<div class="ui-colorpicker-a"><input class="ui-colorpicker-mode" name="mode" type="radio" value="a"/><label>' + inst._getRegional('alphaA') + '</label><input class="ui-colorpicker-number" type="number" min="0" max="100"/><span class="ui-colorpicker-unit">%</span></div>';
+                                html += '<label for="' + modeId + '">' + inst._getRegional('alphaA') + '</label><input class="ui-colorpicker-number" type="number" min="0" max="100"/><span class="ui-colorpicker-unit">%</span></div>';
                             } else {
                                 const opacityId = 'colorpicker-opacity-' + inst.colorpicker_index;
-                                html += '<div class="ui-colorpicker-a"><input class="ui-colorpicker-mode" name="mode" type="radio" value="a" aria-labelledby="' + opacityId + '-label"/>'
-                                    + '<label id="' + opacityId + '-label" for="' + opacityId + '">' + inst._getRegional('opacity') + '</label>'
-                                    + '<input id="' + opacityId + '" class="ui-colorpicker-number" type="number" min="0" max="100"/><span class="ui-colorpicker-unit">%</span></div>';
+                                const opacityLabelId = opacityId + '-label';
+                                html += '<label id="' + opacityLabelId + '" for="' + modeId + '">' + inst._getRegional('opacity') + '</label>'
+                                    + '<input id="' + opacityId + '" aria-labelledby="' + opacityLabelId + '" class="ui-colorpicker-number" type="number" min="0" max="100"/><span class="ui-colorpicker-unit">%</span></div>';
                             }
                         }
 
