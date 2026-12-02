@@ -489,6 +489,68 @@
             return '<table cellspacing="0" cellpadding="0" border="0"><tbody>' + html + '</tbody></table>';
         };
 
+    function stopColorDrag(picker) {
+        const drag = picker.interactionListeners;
+        picker.interactionListeners = null;
+        drag?.abort();
+    }
+
+    function bindColorDrag(picker, control, layer, width, height, update) {
+        control.on('mousedown touchstart', function (event) {
+            if (!picker.opened || picker.closing || picker.options.disabled || picker.interactionListeners) return;
+
+            const point = _eventPoint(event);
+            const offset = layer.offset();
+            const x = point.pageX - offset.left;
+            const y = point.pageY - offset.top;
+            if (!(x >= 0 && x < width && y >= 0 && y < height)) return;
+
+            const drag = new AbortController();
+            picker.interactionListeners = drag;
+            const listenerOptions = {signal: drag.signal, passive: false};
+            const ownerDocument = control[0].ownerDocument;
+            let previousPoint;
+
+            function move(moveEvent) {
+                moveEvent.stopImmediatePropagation();
+                moveEvent.preventDefault();
+                const nextPoint = _eventPoint(moveEvent);
+                const lastPoint = previousPoint;
+                previousPoint = nextPoint;
+                update(nextPoint, lastPoint);
+            }
+
+            function finish(endEvent) {
+                endEvent.stopImmediatePropagation();
+                endEvent.preventDefault();
+                stopColorDrag(picker);
+                picker._callback('stop');
+            }
+
+            for (const type of ['mouseup', 'touchend', 'touchcancel']) {
+                ownerDocument.addEventListener(type, finish, listenerOptions);
+            }
+            for (const type of ['mousemove', 'touchmove']) {
+                ownerDocument.addEventListener(type, move, listenerOptions);
+            }
+
+            event.stopImmediatePropagation();
+            event.preventDefault();
+            control.focus();
+            if (!drag.signal.aborted) {
+                previousPoint = point;
+                update(point);
+            }
+        });
+    }
+
+    const formatChannelGetters = {
+        r: 'getRGB', g: 'getRGB', b: 'getRGB',
+        h: 'getHSV', s: 'getHSV', v: 'getHSV',
+        c: 'getCMYK', m: 'getCMYK', y: 'getCMYK', k: 'getCMYK',
+        L: 'getLAB', A: 'getLAB', B: 'getLAB'
+    };
+
     const registry = new function () {
         this.regional = {
             '': {
@@ -964,57 +1026,10 @@
                 var that = this,
                     part = null,
                     pointer, width, height, layers = {},
-                    _mousedown, _mouseup, _mousemove, _keydown, _html;
+                    _updateDrag, _keydown, _html;
 
-                _mousedown = function (event) {
-                    if (!inst.opened) {
-                        return;
-                    }
-
-                    var point = _eventPoint(event),
-                        offset = layers.p.offset(),
-                        x = point.pageX - offset.left,
-                        y = point.pageY - offset.top;
-
-                    if (x >= 0 && x < width && y >= 0 && y < height) {
-                        event.stopImmediatePropagation();
-                        event.preventDefault();
-                        part.off('mousedown touchstart', _mousedown).focus();
-                        inst.interactionListeners?.abort();
-                        inst.interactionListeners = new AbortController();
-                        for (const type of ['mouseup', 'touchend', 'touchcancel']) {
-                            document.addEventListener(type, _mouseup, {signal: inst.interactionListeners.signal});
-                        }
-                        for (const type of ['mousemove', 'touchmove']) {
-                            document.addEventListener(type, _mousemove, {
-                                signal: inst.interactionListeners.signal,
-                                passive: false
-                            });
-                        }
-                        _mousemove(event);
-                    }
-                };
-
-                _mouseup = function (event) {
-                    event.stopImmediatePropagation();
-                    event.preventDefault();
-                    inst.interactionListeners?.abort();
-                    part.on('mousedown touchstart', _mousedown);
-
-                    inst._callback('stop');
-                };
-
-                _mousemove = function (event) {
-                    event.stopImmediatePropagation();
-                    event.preventDefault();
-
-                    var point = _eventPoint(event);
-
-                    if (point.pageX === that.x && point.pageY === that.y) {
-                        return;
-                    }
-                    that.x = point.pageX;
-                    that.y = point.pageY;
+                _updateDrag = function (point, previousPoint) {
+                    if (previousPoint && point.pageX === previousPoint.pageX && point.pageY === previousPoint.pageY) return;
 
                     var offset = layers.p.offset(),
                         x = point.pageX - offset.left,
@@ -1129,7 +1144,6 @@
                 this.init = function () {
                     part = nodes(_html()).appendTo(nodes('.ui-colorpicker-map-container', inst.dialog));
 
-                    part.on('mousedown touchstart', _mousedown);
                     part.on('keydown', _keydown);
 
                     // cache
@@ -1139,6 +1153,7 @@
                     layers.p = nodes('.ui-colorpicker-map-layer-pointer', part);
                     width = layers.p.width();
                     height = layers.p.height();
+                    bindColorDrag(inst, part, layers.p, width, height, _updateDrag);
 
                     pointer = nodes('.ui-colorpicker-map-pointer', part);
                 };
@@ -1243,7 +1258,6 @@
                 };
 
                 this.disable = function (disable) {
-                    part[disable ? 'off' : 'on']('mousedown touchstart', _mousedown);
                     part[disable ? 'off' : 'on']('keydown', _keydown);
                 };
             },
@@ -1252,56 +1266,10 @@
                 var that = this,
                     part = null,
                     pointer, width, height, layers = {},
-                    _mousedown, _mouseup, _mousemove, _keydown, _html;
+                    _updateDrag, _keydown, _html;
 
-                _mousedown = function (event) {
-                    if (!inst.opened) {
-                        return;
-                    }
-
-                    var point = _eventPoint(event),
-                        offset = layers.p.offset(),
-                        x = point.pageX - offset.left,
-                        y = point.pageY - offset.top;
-
-                    if (x >= 0 && x < width && y >= 0 && y < height) {
-                        event.stopImmediatePropagation();
-                        event.preventDefault();
-                        part.off('mousedown touchstart', _mousedown).focus();
-                        inst.interactionListeners?.abort();
-                        inst.interactionListeners = new AbortController();
-                        for (const type of ['mouseup', 'touchend', 'touchcancel']) {
-                            document.addEventListener(type, _mouseup, {signal: inst.interactionListeners.signal});
-                        }
-                        for (const type of ['mousemove', 'touchmove']) {
-                            document.addEventListener(type, _mousemove, {
-                                signal: inst.interactionListeners.signal,
-                                passive: false
-                            });
-                        }
-                        _mousemove(event);
-                    }
-                };
-
-                _mouseup = function (event) {
-                    event.stopImmediatePropagation();
-                    event.preventDefault();
-                    inst.interactionListeners?.abort();
-                    part.on('mousedown touchstart', _mousedown);
-
-                    inst._callback('stop');
-                };
-
-                _mousemove = function (event) {
-                    event.stopImmediatePropagation();
-                    event.preventDefault();
-
-                    var point = _eventPoint(event);
-
-                    if (point.pageY === that.y) {
-                        return;
-                    }
-                    that.y = point.pageY;
+                _updateDrag = function (point, previousPoint) {
+                    if (previousPoint && point.pageY === previousPoint.pageY) return;
 
                     var offset = layers.p.offset(),
                         y = point.pageY - offset.top;
@@ -1393,7 +1361,6 @@
                 this.init = function () {
                     part = nodes(_html()).appendTo(nodes('.ui-colorpicker-bar-container', inst.dialog));
 
-                    part.on('mousedown touchstart', _mousedown);
                     part.on('keydown', _keydown);
 
                     // cache
@@ -1406,6 +1373,7 @@
                     layers.p = nodes('.ui-colorpicker-bar-layer-pointer', part);
                     width = layers.p.width();
                     height = layers.p.height();
+                    bindColorDrag(inst, part, layers.p, width, height, _updateDrag);
 
                     pointer = nodes('.ui-colorpicker-bar-pointer', part);
                 };
@@ -1542,7 +1510,6 @@
                 };
 
                 this.disable = function (disable) {
-                    part[disable ? 'off' : 'on']('mousedown touchstart', _mousedown);
                     part[disable ? 'off' : 'on']('keydown', _keydown);
                 };
             },
@@ -2615,21 +2582,17 @@
             };
 
             this.getChannels = function () {
+                const rgb = this.getRGB();
+                const alpha = this.getAlpha();
+                const hsv = this.getHSV();
+                const cmyk = this.getCMYK();
+                const lab = this.getLAB();
+
                 return {
-                    r: this.getRGB().r,
-                    g: this.getRGB().g,
-                    b: this.getRGB().b,
-                    a: this.getAlpha(),
-                    h: this.getHSV().h,
-                    s: this.getHSV().s,
-                    v: this.getHSV().v,
-                    c: this.getCMYK().c,
-                    m: this.getCMYK().m,
-                    y: this.getCMYK().y,
-                    k: this.getCMYK().k,
-                    L: this.getLAB().l,
-                    A: this.getLAB().a,
-                    B: this.getLAB().b
+                    r: rgb.r, g: rgb.g, b: rgb.b, a: alpha,
+                    h: hsv.h, s: hsv.s, v: hsv.v,
+                    c: cmyk.c, m: cmyk.m, y: cmyk.y, k: cmyk.k,
+                    L: lab.l, A: lab.a, B: lab.b
                 };
             };
 
@@ -2963,6 +2926,7 @@
         },
 
         disable: function () {
+            stopColorDrag(this);
             this.element && this.element.prop('disabled', true);
             this.button && this.button.prop('disabled', true);
             this.dialog && this.dialog.addClass('ui-colorpicker-disabled');
@@ -3334,6 +3298,7 @@
             }
 
             that.closing = true;
+            stopColorDrag(that);
             if (cancel) {
                 that.color = that.currentColor.copy();
                 that._change();
@@ -3353,7 +3318,6 @@
 
             // tear down the interface
             that.dragListeners?.abort();
-            that.interactionListeners?.abort();
             that._effect(false, function () {
                 that.closing = false;
                 that._removeDialog();
@@ -3382,7 +3346,7 @@
             if (this.initiallyDisabled !== undefined) this.host.disabled = this.initiallyDisabled;
             this.animation?.cancel();
             this.dragListeners?.abort();
-            this.interactionListeners?.abort();
+            stopColorDrag(this);
             this.integration?.stop(this.dialog?.[0]);
             this.opened = false;
 
@@ -3742,8 +3706,7 @@
                     , 'p': function (v) {
                         return v * 100.;
                     }
-                },
-                channels = color.getChannels();
+                };
 
             if (!Array.isArray(formats)) {
                 formats = [formats];
@@ -3754,11 +3717,18 @@
                     text = registry.writers[format](color, that);
                     return (text === false);
                 } else {
+                    const spaces = {};
                     text = format.replace(/\\?[argbhsvcmykLAB][xdfp]/g, function (m) {
                         if (m.match(/^\\/)) {
                             return m.slice(1);
                         }
-                        return types[m.charAt(1)](channels[m.charAt(0)]);
+                        const channel = m.charAt(0);
+                        const convert = types[m.charAt(1)];
+                        if (channel === 'a') return convert(color.getAlpha());
+
+                        const getter = formatChannelGetters[channel];
+                        spaces[getter] ??= color[getter]();
+                        return convert(spaces[getter][channel.toLowerCase()]);
                     });
                     return false;
                 }

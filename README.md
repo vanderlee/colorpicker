@@ -511,14 +511,67 @@ No plugins included.
 Regional (in the i18n directory) plugins contain localized texts
 (a.k.a. translations). A number of languages is provided.
 
-Included regionals:
-*	``de``		German (Deutsch).
-*	``el``		Greece.
-*	``en``		English (default).
-*	``fr``		French.
-*	``nl``		Dutch.
-*	``pt-br``	Brazilian Portuguese.
-*	``ru``		Russian.
+Included translations by `regional` value:
+
+- `ar` Arabic
+- `be` Belarusian
+- `bg` Bulgarian
+- `bn` Bengali
+- `bs` Bosnian
+- `ca` Catalan
+- `cs` Czech
+- `cy` Welsh
+- `da` Danish
+- `de` German
+- `el` Greek
+- `en` English (also built in as the default)
+- `en-GB` British English
+- `en-US` US English
+- `es` Spanish
+- `et` Estonian
+- `eu` Basque
+- `fa` Persian
+- `fi` Finnish
+- `fil` Filipino
+- `fr` French
+- `ga` Irish
+- `gl` Galician
+- `he` Hebrew
+- `hi` Hindi
+- `hr` Croatian
+- `hu` Hungarian
+- `id` Indonesian
+- `is` Icelandic
+- `it` Italian
+- `ja` Japanese
+- `ko` Korean
+- `lt` Lithuanian
+- `lv` Latvian
+- `mk` Macedonian
+- `ms` Malay
+- `nb` Norwegian Bokmål
+- `nl` Dutch
+- `nn` Norwegian Nynorsk
+- `pl` Polish
+- `pt-br` Brazilian Portuguese (load `jquery.ui.colorpicker-pt-BR.js`)
+- `pt-PT` European Portuguese
+- `ro` Romanian
+- `ru` Russian
+- `sk` Slovak
+- `sl` Slovenian
+- `sq` Albanian
+- `sr` Serbian
+- `sv` Swedish
+- `sw` Swahili
+- `ta` Tamil
+- `te` Telugu
+- `th` Thai
+- `tr` Turkish
+- `uk` Ukrainian
+- `ur` Urdu
+- `vi` Vietnamese
+- `zh-CN` Simplified Chinese
+- `zh-TW` Traditional Chinese
 
 ###	swatches
 Swatches are collections of predefined and named colors. By default the
@@ -526,10 +579,18 @@ standard ``html`` colors are loaded.
 Setting `swatches` using the `option` method will switch the displayed swatches.
 
 Included plugins:
+*	``bs381c``		BS 381C:1996 reference colors
 *	``crayola``		Crayola pencil color names
+*	``jis-z8102``	JIS Z 8102:2001 conventional color names
+*	``ncs-2050``	Natural Colour System Index 2050
 *	``pantone``		Pantone color codes
 *	``ral-classic``	Classic RAL paint numbers
+*	``ral-design``	RAL Design System Plus
 *	``x11``			X11 color palette (using "gray", not "grey").
+
+Swatches for physical color standards use approximate sRGB values. The
+BS 381C, JIS Z 8102, NCS Index 2050, and RAL Design extensions document
+their display data sources in the corresponding scripts.
 
 ###	writers
 Writers take a Color object and output a textual representation of the color.
