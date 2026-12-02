@@ -319,11 +319,6 @@
   margin-inline-start: auto;
 }
 
-.colorpicker-native .ui-colorpicker-alpha label {
-  width: auto;
-  margin-inline-end: .25rem;
-}
-
 .ui-colorpicker-slider {
   display: block;
   width: 100%;

@@ -188,10 +188,10 @@ You can either specify one of the predefined formats:
 *	``RGBA``	rgba(123,45,67,0.123%)
 *	``RGB%``	rgb(12%,34%,56%) if opaque, otherwise false.
 *	``RGBA%``	rgba(12%,34%,56%,0.123%)
-*	``HSL``		hsl(123,45,67) if opaque, otherwise false.
-*	``HSLA``	hsla(123,45,67,0.123%)
-*	``HSL%``	hsl(12%,34%,56%) if opaque, otherwise false.
-*	``HSLA%``	hsla(12%,34%,56%,0.123%)
+*	``HSL``		hsl(123,45%,67%) if opaque, otherwise false.
+*	``HSLA``	hsla(123,45%,67%,0.123)
+*	``HSL%``	Same output as HSL.
+*	``HSLA%``	Same output as HSLA.
 *	``NAME``	Closest color name
 *	``EXACT``	Exact name if possible, otherwise false.
 
@@ -217,10 +217,9 @@ All patterns are case sensitive.
 For example, to create the common hex color format, use "#rxgxbx".
 For an rgba() format, use "rgba(rd,gd,bd,af)"
 
-You can also specify an array of formats where the first non-FALSE one
-is returned. Note that the only formats able to return FALSE are the
-predefined formats HEX3 and EXACT. For example, this array will output
-HEX3 format if possible or HEX format otherwise:
+You can also specify an array of formats. The picker uses the first format
+that can represent the color. For example, this array uses HEX3 when the
+RGB channels fit in three digits and falls back to HEX otherwise.
 
 *	``['HEX3', 'HEX']``
 
