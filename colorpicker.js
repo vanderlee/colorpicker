@@ -249,9 +249,8 @@
     }
 
     // BEGIN GENERATED PICKER CORE
-    // Source: vanderlee/picker-core @ 4ecebef006df2bcaf2bd8a99e7b4b19cd2f87278
+    // Source: vanderlee/picker-core @ 839f88a86c580c4d0dd2d52d10ecc5142c26e902
     /*! Picker Core | Copyright (c) Martijn van der Lee | MIT */
-
     function layoutTable(layout, renderCell) {
         var bitmap,
             x, y,
@@ -274,10 +273,10 @@
         // Determine dimensions of the table
         width = 0;
         height = 0;
-        for (const part of layout) {
+        layout.forEach(function (part) {
             width = Math.max(width, part.pos[0] + part.pos[2]);
             height = Math.max(height, part.pos[1] + part.pos[3]);
-        }
+        });
 
         // Initialize bitmap
         bitmap = [];
@@ -287,12 +286,12 @@
 
         // Mark columns which have layout assigned
         columns = [];
-        for (const part of layout) {
+        layout.forEach(function (part) {
             // mark columns
             for (x = 0; x < part.pos[2]; x += 1) {
                 columns[part.pos[0] + x] = true;
             }
-        }
+        });
 
         // Generate the table
         html = '';
@@ -339,6 +338,25 @@
         return '<table cellspacing="0" cellpadding="0" border="0"><tbody>' + html + '</tbody></table>';
     }
 
+    function renderPartsTable(layout, parts, classPrefix) {
+        var cells = [];
+        Object.keys(layout || {}).forEach(function (part) {
+            if (parts[part]) cells.push({part: part, pos: layout[part]});
+        });
+
+        return layoutTable(cells, function (cell, x, y) {
+            var classes = [classPrefix + '-' + cell.part + '-container'];
+            if (x > 0) classes.push(classPrefix + '-padding-left');
+            if (y > 0) classes.push(classPrefix + '-padding-top');
+
+            return '<td class="' + classes.join(' ') + '"'
+                + (cell.pos[2] > 1 ? ' colspan="' + cell.pos[2] + '"' : '')
+                + (cell.pos[3] > 1 ? ' rowspan="' + cell.pos[3] + '"' : '')
+                + ' valign="top"></td>';
+        });
+    }
+
+    /*! Picker Core | Copyright (c) Martijn van der Lee | MIT */
     function placePopup(dialog, options) {
         const anchor = options.of;
         if (!anchor) return;
@@ -3113,12 +3131,8 @@
 
         _generate: function () {
             var that = this,
-                index,
-                part,
                 parts_list,
-                layout_parts,
-                table,
-                classes;
+                table;
 
             if (that.inline) {
                 that._setColor(that.options.color);
@@ -3149,33 +3163,7 @@
             });
 
             if (!that.generated) {
-                layout_parts = [];
-
-                each(that.options.layout, function (part, pos) {
-                    if (that.parts[part]) {
-                        layout_parts.push({
-                            'part': part,
-                            'pos': pos
-                        });
-                    }
-                });
-
-                table = nodes(layoutTable(layout_parts, function (cell, x, y) {
-                    classes = ['ui-colorpicker-' + cell.part + '-container'];
-
-                    if (x > 0) {
-                        classes.push('ui-colorpicker-padding-left');
-                    }
-
-                    if (y > 0) {
-                        classes.push('ui-colorpicker-padding-top');
-                    }
-
-                    return '<td  class="' + classes.join(' ') + '"'
-                        + (cell.pos[2] > 1 ? ' colspan="' + cell.pos[2] + '"' : '')
-                        + (cell.pos[3] > 1 ? ' rowspan="' + cell.pos[3] + '"' : '')
-                        + ' valign="top"></td>';
-                })).appendTo(that.dialog);
+                table = nodes(renderPartsTable(that.options.layout, that.parts, 'ui-colorpicker')).appendTo(that.dialog);
                 if (that.options.inlineFrame) {
                     table.addClass('ui-dialog-content ui-widget-content');
                 }
