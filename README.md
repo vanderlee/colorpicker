@@ -603,3 +603,12 @@ Objects
 Colorpicker uses a Color object internally to represent a color and convert
 between the supported color models.
 Create a color with `new ColorPicker.Color()`. The wrapper also exposes it as `$.colorpicker.Color`.
+
+### Updating the shared picker code
+
+ColorPicker bundles the shared layout and popup positioning from
+`vanderlee/picker-core` in `colorpicker.js`. This keeps the browser scripts
+and npm package self-contained. To update the bundle, use a checkout of
+Picker Core and run
+`node scripts/sync-picker-core.js ../picker-core <full-commit-sha>`.
+Commit the resulting change to `colorpicker.js`.

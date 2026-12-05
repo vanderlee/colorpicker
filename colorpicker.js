@@ -248,12 +248,105 @@
         return elements;
     }
 
+    // BEGIN GENERATED PICKER CORE
+    // Source: vanderlee/picker-core @ 4ecebef006df2bcaf2bd8a99e7b4b19cd2f87278
+    /*! Picker Core | Copyright (c) Martijn van der Lee | MIT */
+
+    function layoutTable(layout, renderCell) {
+        var bitmap,
+            x, y,
+            width, height,
+            columns,
+            index,
+            cell,
+            html,
+            w, h,
+            colspan,
+            walked;
+
+        layout = layout.slice().sort(function (a, b) {
+            if (a.pos[1] === b.pos[1]) {
+                return a.pos[0] - b.pos[0];
+            }
+            return a.pos[1] - b.pos[1];
+        });
+
+        // Determine dimensions of the table
+        width = 0;
+        height = 0;
+        for (const part of layout) {
+            width = Math.max(width, part.pos[0] + part.pos[2]);
+            height = Math.max(height, part.pos[1] + part.pos[3]);
+        }
+
+        // Initialize bitmap
+        bitmap = [];
+        for (x = 0; x < width; ++x) {
+            bitmap.push([]);
+        }
+
+        // Mark columns which have layout assigned
+        columns = [];
+        for (const part of layout) {
+            // mark columns
+            for (x = 0; x < part.pos[2]; x += 1) {
+                columns[part.pos[0] + x] = true;
+            }
+        }
+
+        // Generate the table
+        html = '';
+        cell = layout[index = 0];
+        for (y = 0; y < height; ++y) {
+            html += '<tr>';
+            x = 0;
+            while (x < width) {
+                if (typeof cell !== 'undefined' && x === cell.pos[0] && y === cell.pos[1]) {
+                    // Create a "real" cell
+                    html += renderCell(cell, x, y);
+
+                    for (h = 0; h < cell.pos[3]; h += 1) {
+                        for (w = 0; w < cell.pos[2]; w += 1) {
+                            bitmap[x + w][y + h] = true;
+                        }
+                    }
+
+                    x += cell.pos[2];
+                    cell = layout[++index];
+                } else {
+                    // Fill in the gaps
+                    colspan = 0;
+                    walked = false;
+
+                    while (x < width && bitmap[x][y] === undefined && (cell === undefined || y < cell.pos[1] || (y === cell.pos[1] && x < cell.pos[0]))) {
+                        if (columns[x] === true) {
+                            colspan += 1;
+                        }
+                        walked = true;
+                        x += 1;
+                    }
+
+                    if (colspan > 0) {
+                        html += '<td colspan="' + colspan + '"></td>';
+                    } else if (!walked) {
+                        x += 1;
+                    }
+                }
+            }
+            html += '</tr>';
+        }
+
+        return '<table cellspacing="0" cellpadding="0" border="0"><tbody>' + html + '</tbody></table>';
+    }
+
     function placePopup(dialog, options) {
-        const anchor = nodes(options.of)[0];
+        const anchor = options.of;
         if (!anchor) return;
+        const document = dialog.ownerDocument;
+        const window = document.defaultView;
         const viewport = {left: 0, top: 0, width: window.innerWidth, height: window.innerHeight};
         const target = anchor === window || anchor === document ? viewport : anchor.getBoundingClientRect();
-        const bounds = nodes(options.within)[0]?.getBoundingClientRect?.() || viewport;
+        const bounds = options.within?.getBoundingClientRect?.() || viewport;
         const popup = dialog.getBoundingClientRect();
         const ratios = {left: 0, top: 0, center: 0.5, right: 1, bottom: 1};
 
@@ -286,12 +379,17 @@
             }
             return collision.includes('fit') ? Math.max(min, Math.min(max, position)) : position;
         });
-        nodes(dialog).css({left: 0, top: 0});
+        dialog.style.left = '0px';
+        dialog.style.top = '0px';
         const origin = dialog.getBoundingClientRect();
         const position = {left: coordinates[0] - origin.left, top: coordinates[1] - origin.top};
         if (options.using) options.using.call(dialog, position);
-        else nodes(dialog).css(position);
+        else {
+            dialog.style.left = position.left + 'px';
+            dialog.style.top = position.top + 'px';
+        }
     }
+    // END GENERATED PICKER CORE
 
     function dragPopup(dialog, handle, containment) {
         const listeners = new AbortController();
@@ -396,97 +494,6 @@
                     || (keycode >= 96 && keycode <= 105) // numpad keys
                     || (keycode >= 65 && keycode <= 70); // a-f
             }
-        },
-
-        _layoutTable = function (layout, callback) {
-            var bitmap,
-                x, y,
-                width, height,
-                columns, rows,
-                index,
-                cell,
-                html,
-                w, h,
-                colspan,
-                walked;
-
-            layout.sort(function (a, b) {
-                if (a.pos[1] === b.pos[1]) {
-                    return a.pos[0] - b.pos[0];
-                }
-                return a.pos[1] - b.pos[1];
-            });
-
-            // Determine dimensions of the table
-            width = 0;
-            height = 0;
-            each(layout, function (index, part) {
-                width = Math.max(width, part.pos[0] + part.pos[2]);
-                height = Math.max(height, part.pos[1] + part.pos[3]);
-            });
-
-            // Initialize bitmap
-            bitmap = [];
-            for (x = 0; x < width; ++x) {
-                bitmap.push([]);
-            }
-
-            // Mark rows and columns which have layout assigned
-            rows = [];
-            columns = [];
-            each(layout, function (index, part) {
-                // mark columns
-                for (x = 0; x < part.pos[2]; x += 1) {
-                    columns[part.pos[0] + x] = true;
-                }
-                for (y = 0; y < part.pos[3]; y += 1) {
-                    rows[part.pos[1] + y] = true;
-                }
-            });
-
-            // Generate the table
-            html = '';
-            cell = layout[index = 0];
-            for (y = 0; y < height; ++y) {
-                html += '<tr>';
-                x = 0;
-                while (x < width) {
-                    if (typeof cell !== 'undefined' && x === cell.pos[0] && y === cell.pos[1]) {
-                        // Create a "real" cell
-                        html += callback(cell, x, y);
-
-                        for (h = 0; h < cell.pos[3]; h += 1) {
-                            for (w = 0; w < cell.pos[2]; w += 1) {
-                                bitmap[x + w][y + h] = true;
-                            }
-                        }
-
-                        x += cell.pos[2];
-                        cell = layout[++index];
-                    } else {
-                        // Fill in the gaps
-                        colspan = 0;
-                        walked = false;
-
-                        while (x < width && bitmap[x][y] === undefined && (cell === undefined || y < cell.pos[1] || (y === cell.pos[1] && x < cell.pos[0]))) {
-                            if (columns[x] === true) {
-                                colspan += 1;
-                            }
-                            walked = true;
-                            x += 1;
-                        }
-
-                        if (colspan > 0) {
-                            html += '<td colspan="' + colspan + '"></td>';
-                        } else if (!walked) {
-                            x += 1;
-                        }
-                    }
-                }
-                html += '</tr>';
-            }
-
-            return '<table cellspacing="0" cellpadding="0" border="0"><tbody>' + html + '</tbody></table>';
         };
 
     function stopColorDrag(picker) {
@@ -3153,7 +3160,7 @@
                     }
                 });
 
-                table = nodes(_layoutTable(layout_parts, function (cell, x, y) {
+                table = nodes(layoutTable(layout_parts, function (cell, x, y) {
                     classes = ['ui-colorpicker-' + cell.part + '-container'];
 
                     if (x > 0) {
@@ -3283,7 +3290,13 @@
                 }
                 // Measure the visible popup before an effect can save its inline styles.
                 that.dialog.show();
-                if (!that.integration?.position(that.dialog[0], position)) placePopup(that.dialog[0], position);
+                if (!that.integration?.position(that.dialog[0], position)) {
+                        placePopup(that.dialog[0], {
+                            ...position,
+                            of: nodes(position.of)[0],
+                            within: nodes(position.within)[0]
+                        });
+                    }
                 that.dialog.hide();
                 if (element !== that.element) element.remove();
 
