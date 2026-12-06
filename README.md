@@ -51,7 +51,7 @@ const picker = new ColorPicker(input, {alpha: true});
 picker.setColor('#4078c0');
 ```
 
-Use a stylesheet link when serving files directly. Load `colorpicker.js` as a classic script for the global `ColorPicker`, or import `colorpicker.mjs` as a browser module. In CommonJS, `require('vanderlee-colorpicker')` returns the constructor.
+Use a stylesheet link when serving files directly. For classic scripts, load Picker Core’s `index.js` before `colorpicker.js`. For browser modules, map `@vanderlee/picker-core` to Picker Core’s `index.mjs` using an import map, then import `colorpicker.mjs`. In CommonJS, `require('vanderlee-colorpicker')` returns the constructor.
 
 The instance exposes `open()`, `close(cancel)`, `getColor(format)`, `setColor(color)`, `option()`, `enable()`, `disable()`, and `destroy()`. Call `option(name)` to read one option, `option(name, value)` to set one, and `option({ ... })` to set several. An input opens a popup and a non-input element hosts an inline picker by default.
 
@@ -66,7 +66,7 @@ To keep `$(element).colorpicker(options)`, install jQuery and jQuery UI separate
 npm install jquery@3.7.1 jquery-ui@1.14.1
 ```
 
-- With classic scripts, load jQuery, jQuery UI, `colorpicker.js`, then `jquery.colorpicker.js`. The final script registers the widget automatically.
+- With classic scripts, load jQuery, jQuery UI, Picker Core’s `index.js`, `colorpicker.js`, then `jquery.colorpicker.js`. The final script registers the widget automatically.
 - With modules, import `installColorPicker` from `vanderlee-colorpicker/jquery-ui` and call `installColorPicker($)` with the jQuery instance on which you loaded jQuery UI. In CommonJS, the same subpath returns the installer.
 - AMD loaders and Bower users can switch to modules or classic scripts.
 
@@ -604,18 +604,9 @@ Colorpicker uses a Color object internally to represent a color and convert
 between the supported color models.
 Create a color with `new ColorPicker.Color()`. The wrapper also exposes it as `$.colorpicker.Color`.
 
-### Building ColorPicker
+### Developing ColorPicker
 
-Edit `src/colorpicker.js`. It imports `@vanderlee/picker-core` as a development
-dependency pinned to a Git commit. Installing development dependencies requires
-read access to the private Picker Core repository.
-
-Run `npm install --no-package-lock` and `npm run build:standalone`. Commit the
-generated `colorpicker.js`, `jquery.colorpicker.css`, and `standalone.html`
-along with your source changes. Run `npm run build:check` to verify the generated
-files. To upgrade Picker Core, update its commit in `package.json`, refresh
-`yarn.lock` with Yarn 1, and rebuild.
-
-The npm package and classic browser script include the built Picker Core code.
-They can be used without private GitHub access. The existing CommonJS, ESM,
-and classic script entry points are unchanged.
+ColorPicker loads `@vanderlee/picker-core` at runtime. Install dependencies with
+`npm install` and edit `colorpicker.js` directly. There is no build step.
+The `standalone.html` demo loads the published Picker Core script and the
+local ColorPicker files.
