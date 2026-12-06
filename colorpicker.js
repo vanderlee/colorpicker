@@ -293,9 +293,9 @@
             }
         };
 
-    function bindColorDrag(picker, control, layer, width, height, update) {
+    function bindColorDrag(picker, control, layer, width, height, update, signal) {
         picker.controlDrag.bind(control[0], layer[0], width, height, {
-            signal: picker.shell.session.signal,
+            signal,
             enabled: () => picker.opened && !picker.shell.closing && !picker.options.disabled,
             update,
             finish: () => picker._callback('stop')
@@ -747,7 +747,7 @@
                 this.init = () => inst.shell.header();
             },
 
-            map: function (inst) {
+            map: function (inst, cell, {signal}) {
                 var that = this,
                     part = null,
                     pointer, width, height, layers = {},
@@ -878,7 +878,7 @@
                     layers.p = nodes('.ui-colorpicker-map-layer-pointer', part);
                     width = layers.p.width();
                     height = layers.p.height();
-                    bindColorDrag(inst, part, layers.p, width, height, _updateDrag);
+                    bindColorDrag(inst, part, layers.p, width, height, _updateDrag, signal);
 
                     pointer = nodes('.ui-colorpicker-map-pointer', part);
                 };
@@ -987,7 +987,7 @@
                 };
             },
 
-            bar: function (inst) {
+            bar: function (inst, cell, {signal}) {
                 var that = this,
                     part = null,
                     pointer, width, height, layers = {},
@@ -1098,7 +1098,7 @@
                     layers.p = nodes('.ui-colorpicker-bar-layer-pointer', part);
                     width = layers.p.width();
                     height = layers.p.height();
-                    bindColorDrag(inst, part, layers.p, width, height, _updateDrag);
+                    bindColorDrag(inst, part, layers.p, width, height, _updateDrag, signal);
 
                     pointer = nodes('.ui-colorpicker-bar-pointer', part);
                 };

@@ -41,6 +41,7 @@ Run `npm install vanderlee-colorpicker`. The standalone picker runs in modern Ch
 
 ```js
 import ColorPicker from 'vanderlee-colorpicker';
+import '@vanderlee/picker-core/style.css';
 import 'vanderlee-colorpicker/style.css';
 
 const input = document.querySelector('#color');
@@ -51,7 +52,7 @@ const picker = new ColorPicker(input, {alpha: true});
 picker.setColor('#4078c0');
 ```
 
-Use a stylesheet link when serving files directly. For classic scripts, load Picker Core’s `index.js` before `colorpicker.js`. For browser modules, map `@vanderlee/picker-core` to Picker Core’s `index.mjs` using an import map, then import `colorpicker.mjs`. In CommonJS, `require('vanderlee-colorpicker')` returns the constructor.
+When serving files directly, link Picker Core’s `style.css` before `jquery.colorpicker.css`. For classic scripts, load Picker Core’s `index.js` before `colorpicker.js`. For browser modules, map `@vanderlee/picker-core` to Picker Core’s `index.mjs` using an import map, then import `colorpicker.mjs`. In CommonJS, `require('vanderlee-colorpicker')` returns the constructor.
 
 The instance exposes `open()`, `close(cancel)`, `getColor(format)`, `setColor(color)`, `option()`, `enable()`, `disable()`, and `destroy()`. Call `option(name)` to read one option, `option(name, value)` to set one, and `option({ ... })` to set several. An input opens a popup and a non-input element hosts an inline picker by default.
 

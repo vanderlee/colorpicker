@@ -241,20 +241,6 @@
   cursor: default !important;
 }
 
-/* Structural styles shared by standalone and themed popups. */
-.ui-colorpicker-dialog {
-  position: absolute;
-}
-
-.ui-colorpicker .ui-dialog-titlebar {
-  touch-action: none;
-}
-
-.colorpicker-overlay {
-  position: absolute;
-  inset: 0 auto auto 0;
-}
-
 .colorpicker-native-overlay {
   background: rgb(0 0 0 / 35%);
 }
@@ -276,9 +262,6 @@
 }
 
 .colorpicker-native .ui-dialog-titlebar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   gap: .75rem;
   padding: .3rem .5rem;
   margin-bottom: .35rem;
@@ -305,18 +288,12 @@
 }
 
 .colorpicker-native .ui-dialog-buttonpane {
-  display: flex;
   justify-content: space-between;
-  gap: .5rem;
   margin-top: .5rem;
 }
 
 .colorpicker-native .ui-dialog-buttonpane button {
   margin-left: .3rem;
-}
-
-.colorpicker-native .ui-dialog-buttonset {
-  margin-inline-start: auto;
 }
 
 .ui-colorpicker-map,
