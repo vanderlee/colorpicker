@@ -606,7 +606,8 @@ Create a color with `new ColorPicker.Color()`. The wrapper also exposes it as `$
 
 ### Updating the shared picker code
 
-ColorPicker bundles shared parts rendering and popup positioning from
-`vanderlee/picker-core` in `colorpicker.js`. This keeps the browser scripts
-and npm package self-contained. From the Picker Core checkout, run
-`node scripts/sync.js colorpicker ../colorpicker` and commit the updated bundle.
+ColorPicker bundles the shared dialog controller, interaction helpers, parts
+rendering, and styles from `vanderlee/picker-core`. The browser scripts and npm
+package are self-contained. From the Picker Core checkout, run
+`node scripts/sync.js colorpicker ../colorpicker` and commit the generated
+changes to `colorpicker.js` and `jquery.colorpicker.css`.

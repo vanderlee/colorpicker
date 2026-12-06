@@ -249,7 +249,7 @@
     }
 
     // BEGIN GENERATED PICKER CORE
-    // Source: vanderlee/picker-core @ 839f88a86c580c4d0dd2d52d10ecc5142c26e902
+    // Source: vanderlee/picker-core @ 491ce22b3f79ddc6a5414df8ef24e6e349d21d20
     /*! Picker Core | Copyright (c) Martijn van der Lee | MIT */
     function layoutTable(layout, renderCell) {
         var bitmap,
@@ -407,66 +407,610 @@
             dialog.style.top = position.top + 'px';
         }
     }
-    // END GENERATED PICKER CORE
 
-    function dragPopup(dialog, handle, containment) {
-        const listeners = new AbortController();
-        const options = {signal: listeners.signal};
+    /*! Picker Core | Copyright (c) Martijn van der Lee | MIT */
+    function observePopupPosition(dialog, position, signal) {
+        if (signal.aborted) return;
+        const window = dialog.ownerDocument.defaultView;
+        position();
+        if (signal.aborted) return;
+
+        if (window.ResizeObserver) {
+            const observer = new window.ResizeObserver(position);
+            observer.observe(dialog);
+            signal.addEventListener('abort', () => observer.disconnect(), {once: true});
+        }
+        window.addEventListener('resize', position, {signal});
+        window.addEventListener('scroll', position, {signal, capture: true});
+    }
+
+    /*! Picker Core | Copyright (c) Martijn van der Lee | MIT */
+    function dragPickerPopup(panel, handle, containment, resolve, signal, enabled) {
+        const {ownerDocument: document} = panel;
+        const window = document.defaultView;
         let drag;
+        const options = {signal};
         handle.addEventListener('pointerdown', event => {
-            if (event.button !== 0 || event.target.closest('button, input, a')) return;
-
-            const {left, top} = nodes(dialog).offset();
-            const style = getComputedStyle(dialog);
-
+            if (!enabled() || event.button !== 0 || event.target.closest('button, input, a')) return;
+            const rect = panel.getBoundingClientRect();
+            const style = window.getComputedStyle(panel);
+            const left = rect.left + window.scrollX;
+            const top = rect.top + window.scrollY;
             drag = {
-                left, top,
-                originLeft: left - parseFloat(style.left),
-                originTop: top - parseFloat(style.top),
-                x: event.pageX, y: event.pageY, pointer: event.pointerId
+                left, top, x: event.pageX, y: event.pageY, pointer: event.pointerId,
+                originLeft: left - (parseFloat(style.left) || 0),
+                originTop: top - (parseFloat(style.top) || 0)
             };
-
             handle.setPointerCapture(event.pointerId);
             event.preventDefault();
         }, options);
         handle.addEventListener('pointermove', event => {
-            if (!drag || drag.pointer !== event.pointerId) return;
-
+            if (!enabled() || !drag || drag.pointer !== event.pointerId) return;
             let left = drag.left + event.pageX - drag.x;
             let top = drag.top + event.pageY - drag.y;
-
-            const bounds = containment === 'parent' ? dialog.parentElement :
-                containment === 'window' || containment === 'document' ? null : nodes(Array.isArray(containment) ? null : containment)[0];
-
             let limits = Array.isArray(containment) ? containment : null;
-
+            const bounds = containment === 'parent' ? panel.parentElement :
+                containment === 'window' || containment === 'document' || limits ? null : resolve(containment);
             if (bounds || containment === 'window' || containment === 'document') {
                 const rect = bounds?.getBoundingClientRect();
-                const leftEdge = rect ? rect.left + window.scrollX : containment === 'window' ? window.scrollX : 0;
-                const topEdge = rect ? rect.top + window.scrollY : containment === 'window' ? window.scrollY : 0;
-                const width = rect?.width ?? (containment === 'window' ? innerWidth : dimension(document, 'width'));
-                const height = rect?.height ?? (containment === 'window' ? innerHeight : dimension(document, 'height'));
-                limits = [leftEdge, topEdge, leftEdge + width - dialog.offsetWidth, topEdge + height - dialog.offsetHeight];
+                const viewport = containment === 'window';
+                const x = rect ? rect.left + window.scrollX : viewport ? window.scrollX : 0;
+                const y = rect ? rect.top + window.scrollY : viewport ? window.scrollY : 0;
+                const width = rect?.width ?? (viewport ? window.innerWidth : document.documentElement.scrollWidth);
+                const height = rect?.height ?? (viewport ? window.innerHeight : document.documentElement.scrollHeight);
+                limits = [x, y, x + width - panel.offsetWidth, y + height - panel.offsetHeight];
             }
-
             if (limits) {
                 left = Math.max(limits[0], Math.min(limits[2], left));
                 top = Math.max(limits[1], Math.min(limits[3], top));
             }
-
-            nodes(dialog).css({left: left - drag.originLeft, top: top - drag.originTop});
+            panel.style.left = left - drag.originLeft + 'px';
+            panel.style.top = top - drag.originTop + 'px';
         }, options);
-        handle.addEventListener('lostpointercapture', () => {
+        handle.addEventListener('lostpointercapture', () => { drag = null; }, options);
+        signal.addEventListener('abort', () => {
+            if (drag && handle.hasPointerCapture(drag.pointer)) handle.releasePointerCapture(drag.pointer);
             drag = null;
-        }, options);
-        return listeners;
+        }, {once: true});
     }
 
-    var _colorpicker_index = 0,
+    function eventPoint(event) {
+        const original = event.originalEvent || event;
+        return original.touches?.[0] || original.changedTouches?.[0] || event;
+    }
 
-        _container_popup = '<div class="ui-colorpicker ui-colorpicker-dialog ui-dialog ui-widget ui-widget-content ui-corner-all" style="display: none;"></div>',
-        _container_inlineFrame = '<div class="ui-colorpicker ui-colorpicker-inline ui-dialog ui-widget ui-widget-content ui-corner-all"></div>',
-        _container_inline = '<div class="ui-colorpicker ui-colorpicker-inline"></div>',
+    class PickerDragSession {
+        stop() {
+            this.active?.abort();
+            this.active = this.control = null;
+        }
+
+        bind(control, layer, width, height, {signal, enabled, update, finish}) {
+            const document = control.ownerDocument;
+            const window = document.defaultView;
+            const consume = event => {
+                event.stopImmediatePropagation();
+                event.preventDefault();
+            };
+            const start = event => {
+                if (this.active || !enabled()) return;
+                const point = eventPoint(event);
+                const rect = layer.getBoundingClientRect();
+                const x = point.pageX - rect.left - window.scrollX;
+                const y = point.pageY - rect.top - window.scrollY;
+                if (!(x >= 0 && x < width && y >= 0 && y < height)) return;
+
+                const session = new window.AbortController();
+                this.active = session;
+                this.control = control;
+                const options = {signal: session.signal, passive: false};
+                let previous = point;
+                const move = event => {
+                    consume(event);
+                    const next = eventPoint(event);
+                    const last = previous;
+                    previous = next;
+                    update(next, last);
+                };
+                const end = event => {
+                    consume(event);
+                    this.stop();
+                    finish();
+                };
+                for (const type of ['mouseup', 'touchend', 'touchcancel']) document.addEventListener(type, end, options);
+                for (const type of ['mousemove', 'touchmove']) document.addEventListener(type, move, options);
+
+                consume(event);
+                control.focus();
+                if (!session.signal.aborted) update(point);
+            };
+            if (signal.aborted) return;
+            signal.addEventListener('abort', () => {
+                if (this.control === control) this.stop();
+            }, {once: true});
+            control.addEventListener('mousedown', start, {signal});
+            control.addEventListener('touchstart', start, {signal, passive: false});
+        }
+    }
+
+    /*! Picker Core | Copyright (c) Martijn van der Lee | MIT */
+    function createPickerParts(selection, presets, registry, inline, picker) {
+        const names = typeof selection === 'string' ? (Object.hasOwn(presets, selection) ? presets[selection] : presets[inline ? 'inline' : 'popup']) : selection;
+        const parts = {};
+        for (const name of Object.values(names || {})) {
+            if (Object.hasOwn(registry, name)) parts[name] = new registry[name](picker);
+        }
+        return parts;
+    }
+
+    function callPickerParts(parts, method, ...args) {
+        for (const part of Object.values(parts || {})) part[method]?.(...args);
+    }
+
+    /*! Picker Core | Copyright (c) Martijn van der Lee | MIT */
+    const popupStacks = new WeakMap();
+
+    class PickerDialog {
+        constructor(host, options, {prefix, inline, adapter, hooks, resolve}) {
+            this.host = host;
+            this.document = host.ownerDocument;
+            this.window = this.document.defaultView;
+            this.options = options;
+            this.prefix = prefix;
+            this.inline = inline;
+            this.adapter = adapter;
+            this.hooks = hooks;
+            this.resolve = resolve;
+            this.initiallyDisabled = host.disabled;
+            this.lifetime = new this.window.AbortController();
+            this.opened = false;
+            this.closing = false;
+            this.panel = this.button = this.image = this.overlay = null;
+        }
+
+        uses(option, name) {
+            return String(this.options[option] || '').split(/\s+/).some(value =>
+                value === name || value === 'all' || value === 'both');
+        }
+
+        create(tag, classes, text) {
+            const element = this.document.createElement(tag);
+            element.className = classes;
+            if (text != null) element.textContent = text;
+            return element;
+        }
+
+        listenToHostKey(type, handler) {
+            const {signal} = this.lifetime;
+            if (this.adapter?.listenForHostKey) this.adapter.listenForHostKey(type, handler, signal);
+            else this.host.addEventListener(type, handler, {signal});
+        }
+
+        bindTriggers() {
+            const {host, options, lifetime: {signal}} = this;
+            const toggle = name => {
+                if (this.opened && this.uses('hideOn', name)) this.close();
+                else this.open();
+            };
+            if (this.uses('showOn', 'focus')) host.addEventListener('focus', () => this.open(), {signal});
+            if (this.uses('hideOn', 'focus')) host.addEventListener('focusout', event => {
+                if (!this.options.modal || !this.panel?.contains(event.relatedTarget)) this.close();
+            }, {signal});
+            if (this.uses('showOn', 'click')) host.addEventListener('click', () => toggle('click'), {signal});
+            if (this.uses('showOn', 'button')) {
+                if (options.buttonImage) {
+                    this.image = this.create('img', options.buttonClass || '');
+                    this.image.src = options.buttonImage;
+                    this.image.alt = this.image.title = options.buttonText || this.hooks.label('button');
+                }
+                if (options.buttonImageOnly && this.image) {
+                    this.button = this.image;
+                    this.button.tabIndex = 0;
+                    this.button.setAttribute('role', 'button');
+                    this.button.addEventListener('keydown', event => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            if (!options.disabled) toggle('button');
+                        }
+                    }, {signal});
+                } else {
+                    this.button = this.create('button', '');
+                    this.button.type = 'button';
+                    if (this.image) this.button.append(this.image);
+                    else this.button.innerHTML = options.buttonText || '';
+                    this.adapter?.buttons?.(this.button);
+                }
+                this.button.setAttribute('aria-haspopup', 'dialog');
+                this.button.setAttribute('aria-expanded', 'false');
+                host.after(this.button);
+                this.button.addEventListener('click', () => {
+                    if (!options.disabled) toggle('button');
+                }, {signal});
+                this.hooks.triggerCreated?.();
+            }
+            if (this.uses('showOn', 'alt')) {
+                for (const field of this.hooks.targets()) {
+                    field.addEventListener('click', () => toggle('alt'), {signal});
+                }
+            }
+        }
+
+        mount() {
+            this.session = new this.window.AbortController();
+            this.dragEnabled = false;
+            const {inline, prefix, options} = this;
+            const frame = !inline || options.inlineFrame;
+            this.panel = this.create('div', [
+                'ui-' + prefix,
+                'ui-' + prefix + (inline ? '-inline' : '-dialog'),
+                frame ? 'ui-dialog ui-widget ui-widget-content ui-corner-all' : '',
+                prefix + (this.adapter ? '-themed' : '-native')
+            ].filter(Boolean).join(' '));
+            if (inline) this.host.replaceChildren(this.panel);
+            else {
+                this.panel.style.display = 'none';
+                this.panel.setAttribute('role', 'dialog');
+                this.panel.setAttribute('aria-label', this.title);
+                if (options.modal) {
+                    this.panel.setAttribute('aria-modal', 'true');
+                    this.panel.tabIndex = -1;
+                }
+                this.document.body.append(this.panel);
+            }
+            this.hooks.render(this.panel);
+        }
+
+        get title() {
+            return this.options.title || this.hooks.label('title');
+        }
+
+        header() {
+            const header = this.create('div', 'ui-dialog-titlebar ui-widget-header ui-corner-all ui-helper-clearfix');
+            const title = this.create('span', 'ui-dialog-title');
+            title.innerHTML = this.title;
+            header.append(title);
+            if (!this.inline && this.options.showCloseButton) {
+                const close = this.create('a', 'ui-dialog-titlebar-close ui-corner-all');
+                close.href = '#';
+                close.setAttribute('role', 'button');
+                close.setAttribute('aria-label', this.hooks.label('close') || 'Close');
+                close.append(this.create('span', 'ui-icon ui-icon-closethick', 'close'));
+                close.addEventListener('mouseenter', () => close.classList.add('ui-state-hover'));
+                close.addEventListener('mouseleave', () => close.classList.remove('ui-state-hover'));
+                close.addEventListener('focus', () => close.classList.add('ui-state-focus'));
+                close.addEventListener('blur', () => close.classList.remove('ui-state-focus'));
+                close.addEventListener('click', event => {
+                    event.preventDefault();
+                    if (!this.options.disabled) this.close(this.options.revert);
+                });
+                header.append(close);
+            }
+            this.panel.prepend(header);
+            if (!this.inline && this.options.draggable) {
+                this.dragEnabled = true;
+                dragPickerPopup(this.panel, header, this.options.containment, this.resolve, this.session.signal,
+                    () => !this.options.disabled);
+            }
+            return header;
+        }
+
+        footer(content) {
+            const footer = this.create('div', 'ui-dialog-buttonpane ui-widget-content');
+            if (content) footer.append(content);
+            if (!this.inline) {
+                const actions = this.create('div', 'ui-dialog-buttonset');
+                for (const [name, cancel] of [['cancel', true], ['ok', false]]) {
+                    if (cancel && !this.options.showCancelButton) continue;
+                    const button = this.create('button', 'ui-' + this.prefix + '-' + name);
+                    button.type = 'button';
+                    button.innerHTML = this.hooks.label(name);
+                    button.addEventListener('click', () => this.close(cancel));
+                    actions.append(button);
+                }
+                footer.append(actions);
+            }
+            this.panel.append(footer);
+            this.adapter?.buttons?.(footer);
+            return footer;
+        }
+
+        open(initial = false) {
+            if (this.opened || this.opening || this.restoringFocus || this.lifetime.signal.aborted ||
+                (!initial && this.options.disabled)) return;
+            this.opening = true;
+            this.previousFocus = this.document.activeElement;
+            try {
+                this.hooks.prepare();
+                if (this.lifetime.signal.aborted) return;
+                this.mount();
+                if (this.lifetime.signal.aborted) return;
+                if (!this.inline) this.openPopup();
+                if (this.lifetime.signal.aborted) return;
+                this.opened = true;
+                this.button?.setAttribute('aria-expanded', 'true');
+                if (!this.inline && this.options.modal) this.panel.focus();
+                if (!initial) {
+                    this.hooks.emit('open');
+                    if (this.opened && !this.closing) this.hooks.repaint();
+                }
+            } catch (error) {
+                this.teardown();
+                this.opened = false;
+                throw error;
+            } finally {
+                this.opening = false;
+            }
+        }
+
+        openPopup() {
+            const {host, document, window, panel, session: {signal}} = this;
+            const stack = popupStacks.get(document) || [];
+            popupStacks.set(document, stack);
+            const zIndex = this.popupZIndex(stack);
+            panel.style.zIndex = zIndex;
+            stack.push(this);
+            signal.addEventListener('abort', () => stack.splice(stack.indexOf(this), 1), {once: true});
+
+            if (this.options.modal) {
+                const classes = 'ui-widget-overlay ' + this.prefix + '-overlay' +
+                    (this.adapter ? '' : ' ' + this.prefix + '-native-overlay');
+                this.overlay = this.create('div', classes);
+                this.overlay.style.zIndex = zIndex - 1;
+                document.body.append(this.overlay);
+                const resize = () => {
+                    this.overlay.style.width = document.documentElement.scrollWidth + 'px';
+                    this.overlay.style.height = document.documentElement.scrollHeight + 'px';
+                };
+                resize();
+                window.addEventListener('resize', resize, {signal});
+            }
+
+            const position = () => this.positionPopup();
+            panel.style.display = '';
+            if (this.dragEnabled) position();
+            else observePopupPosition(panel, position, signal);
+            if (signal.aborted) return;
+            panel.style.display = 'none';
+            this.effect(true);
+
+            const outside = event => {
+                if (!this.opened || this.closing || this.overlay) return;
+                if (event.target === host) return;
+                if (event.composedPath().includes(panel)) {
+                    if (document.activeElement === host && !this.uses('hideOn', 'focus')) host.blur();
+                    return;
+                }
+                if (stack.at(-1) !== this || !this.options.closeOnOutside) return;
+                if (this.button?.contains(event.target) ||
+                    (this.uses('showOn', 'alt') && this.hooks.targets().some(field => field.contains(event.target)))) return;
+                this.close(this.options.revert, {outside: true});
+            };
+            document.addEventListener('touchstart', outside, {signal});
+            document.addEventListener('click', outside, {signal});
+            document.addEventListener('keydown', event => {
+                if (!this.opened || this.closing || stack.at(-1) !== this || event.defaultPrevented || event.isComposing) return;
+                if ((event.key === 'Escape' || event.keyCode === 27) && this.options.closeOnEscape) {
+                    event.preventDefault();
+                    this.close(this.options.revert);
+                } else if ((event.key === 'Enter' || event.keyCode === 13) && this.options.okOnEnter &&
+                    !event.target.closest?.('button, a, textarea, select, [role=combobox]')) {
+                    event.preventDefault();
+                    this.close();
+                } else if (event.key === 'Tab' && this.overlay) {
+                    this.trapFocus(event);
+                }
+            }, {signal});
+            if (!this.hostKeysBound) {
+                this.hostKeysBound = true;
+                this.listenToHostKey('keydown', event => {
+                    if (!this.overlay && (event.key === 'Tab' || event.keyCode === 9)) this.close();
+                });
+                if (this.hooks.hostKeyUp) this.listenToHostKey('keyup', this.hooks.hostKeyUp);
+            }
+        }
+
+        popupZIndex(stack) {
+            let highest = 0;
+            const z = element => Number.parseInt(this.window.getComputedStyle(element).zIndex, 10);
+            for (let parent = this.host.parentElement; parent; parent = parent.parentElement) {
+                const level = z(parent);
+                if (level > highest) {
+                    highest = level;
+                    break;
+                }
+                if (Number.isNaN(level)) {
+                    for (const sibling of parent.parentElement?.children || []) {
+                        if (sibling !== parent) highest = Math.max(highest, z(sibling) || 0);
+                    }
+                }
+            }
+            for (const popup of stack) highest = Math.max(highest, Number(popup.panel.style.zIndex));
+            return highest + 2;
+        }
+
+        positionPopup() {
+            const {host, panel, document} = this;
+            let placeholder;
+            let anchor = host;
+            if (!host.getClientRects().length && host.parentNode) {
+                placeholder = this.create('div', '');
+                host.before(placeholder);
+                anchor = placeholder;
+            }
+            const position = this.options.position ? {...this.options.position} :
+                {my: 'left top', at: 'left bottom', collision: 'flip'};
+            if (!position.of || position.of === 'element') position.of = anchor;
+            try {
+                if (!this.adapter?.position?.(panel, position)) {
+                    placePopup(panel, {...position, of: this.resolve(position.of), within: this.resolve(position.within)});
+                }
+            } finally {
+                placeholder?.remove();
+            }
+        }
+
+        trapFocus(event) {
+            const controls = [...this.panel.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')]
+                .filter(control => !control.matches(':disabled') && control.tabIndex >= 0 && control.getClientRects().length);
+            const first = controls[0] || this.panel;
+            const last = controls.at(-1) || this.panel;
+            if (!controls.includes(event.target) || event.target === (event.shiftKey ? first : last)) {
+                event.preventDefault();
+                (event.shiftKey ? last : first).focus();
+            }
+        }
+
+        effect(show, complete) {
+            this.animation?.cancel();
+            const panel = this.panel;
+            if (this.adapter?.effect?.(panel, show, this.options, complete)) return;
+            if (show) panel.style.display = '';
+            const finish = () => {
+                if (!show) panel.style.display = 'none';
+                complete?.();
+            };
+            const {showAnim, duration} = this.options;
+            const milliseconds = ({fast: 200, slow: 600})[duration] ?? Number(duration);
+            if (!panel.animate || this.window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+                !(milliseconds > 0) || !['fadeIn', 'slideDown'].includes(showAnim)) {
+                finish();
+                return;
+            }
+            const frames = showAnim === 'slideDown' ? [{clipPath: 'inset(0 0 100% 0)'}, {clipPath: 'inset(0)'}] :
+                [{opacity: 0}, {opacity: 1}];
+            this.animation = panel.animate(show ? frames : frames.reverse(), milliseconds);
+            this.animation.onfinish = finish;
+        }
+
+        close(cancel = false, {outside = false} = {}) {
+            if (!this.opened || this.closing || this.lifetime.signal.aborted) return;
+            this.closing = true;
+            try {
+                this.hooks.finish(cancel, outside);
+                if (this.lifetime.signal.aborted) return;
+                this.hooks.emit(cancel ? 'cancel' : 'ok');
+                if (this.lifetime.signal.aborted) return;
+                this.hooks.afterFinish?.();
+            } catch (error) {
+                this.closing = false;
+                throw error;
+            }
+            const restore = !outside && this.panel.contains(this.document.activeElement);
+            const closingPanel = this.panel;
+            this.session.abort();
+            this.removeOverlay();
+            this.effect(false, () => {
+                if (this.lifetime.signal.aborted || this.panel !== closingPanel) return;
+                this.teardown();
+                this.opened = this.closing = false;
+                this.button?.setAttribute('aria-expanded', 'false');
+                if (restore && [this.document.body, this.previousFocus].includes(this.document.activeElement)) {
+                    this.restoringFocus = true;
+                    try { this.previousFocus?.focus(); }
+                    finally { this.restoringFocus = false; }
+                }
+                this.hooks.emit('close');
+            });
+        }
+
+        setDisabled(disabled) {
+            this.options.disabled = disabled;
+            this.host.disabled = disabled;
+            if (this.button) {
+                this.button.disabled = disabled;
+                if (this.button === this.image) {
+                    this.button.tabIndex = disabled ? -1 : 0;
+                    this.button.setAttribute('aria-disabled', String(disabled));
+                }
+            }
+            this.panel?.classList.toggle('ui-' + this.prefix + '-disabled', disabled);
+            if (this.button) this.adapter?.refreshButtons?.(this.button);
+        }
+
+        removeOverlay() {
+            this.overlay?.remove();
+            this.overlay = null;
+        }
+
+        teardown() {
+            this.session?.abort();
+            this.removeOverlay();
+            if (this.panel) this.remove(this.panel);
+            this.panel = null;
+        }
+
+        remove(element) {
+            if (this.adapter?.remove) this.adapter.remove(element);
+            else element.remove();
+        }
+
+        destroy() {
+            if (this.lifetime.signal.aborted) return;
+            this.lifetime.abort();
+            if (this.initiallyDisabled !== undefined) this.host.disabled = this.initiallyDisabled;
+            this.animation?.cancel();
+            if (this.panel) this.adapter?.stop?.(this.panel);
+            this.opened = this.closing = false;
+            this.teardown();
+            if (this.button) this.remove(this.button);
+            this.button = this.image = null;
+        }
+    }
+
+    function emitPickerEvent(host, prefix, name, detail, callback, adapter) {
+        const event = new host.ownerDocument.defaultView.CustomEvent(prefix + ':' + name, {
+            detail, bubbles: true, cancelable: true
+        });
+        const accepted = host.dispatchEvent(event);
+        const handled = adapter?.trigger ? adapter.trigger(name, detail) : callback?.call(host, event, detail);
+        return handled !== false && accepted;
+    }
+
+    /*! Picker Core | Copyright (c) Martijn van der Lee | MIT */
+    function createJQueryPickerAdapter($, host, groupSelector) {
+        return {
+            select(selector) {
+              return $(selector).get();
+            },
+            listenForHostKey(type, handler, signal) {
+              $(host).on(type, handler);
+              signal.addEventListener('abort', () => $(host).off(type, handler), {once: true});
+            },
+            position(dialog, options) {
+              if (!$.ui?.position) return false;
+              $(dialog).position(options);
+              return true;
+            },
+            effect(dialog, show, options, complete) {
+              const effect = options.showAnim;
+              if (!($.effects?.effect?.[effect] || $.effects?.[effect])) return false;
+              $(dialog)[show ? 'show' : 'hide'](effect, options.showOptions, options.duration, complete);
+              return true;
+            },
+            stop(dialog) {
+              $(dialog).stop(true, false);
+            },
+            remove(element) {
+              $(element).remove();
+            },
+            buttons(container) {
+              if ($.fn.button) {
+                $(container).find('button').addBack('button').button();
+              }
+              const group = $(container).find(groupSelector);
+              if ($.fn.controlgroup && $.fn.checkboxradio) group.controlgroup();
+              else if ($.fn.buttonset) group.buttonset();
+            },
+            refreshButtons(container) {
+              if ($.fn.button) $(container).find('button.ui-button').addBack('button.ui-button').button('refresh');
+              if ($.fn.checkboxradio) $(container).find('input.ui-checkboxradio').checkboxradio('refresh');
+              else if ($.fn.button) $(container).find('input.ui-button').button('refresh');
+            }
+        };
+    }
+    // END GENERATED PICKER CORE
+
+    var _colorpicker_index = 0,
 
         _intToHex = function (dec) {
             var result = Math.round(dec).toString(16);
@@ -474,14 +1018,6 @@
                 result = ('0' + result);
             }
             return result.toLowerCase();
-        },
-
-        _eventPoint = function (event) {
-            var original = event.originalEvent || event,
-                touch = (original.touches && original.touches[0])
-                    || (original.changedTouches && original.changedTouches[0]);
-
-            return touch || event;
         },
 
         _contrastTextColor = function (color) {
@@ -514,58 +1050,12 @@
             }
         };
 
-    function stopColorDrag(picker) {
-        const drag = picker.interactionListeners;
-        picker.interactionListeners = null;
-        drag?.abort();
-    }
-
     function bindColorDrag(picker, control, layer, width, height, update) {
-        control.on('mousedown touchstart', function (event) {
-            if (!picker.opened || picker.closing || picker.options.disabled || picker.interactionListeners) return;
-
-            const point = _eventPoint(event);
-            const offset = layer.offset();
-            const x = point.pageX - offset.left;
-            const y = point.pageY - offset.top;
-            if (!(x >= 0 && x < width && y >= 0 && y < height)) return;
-
-            const drag = new AbortController();
-            picker.interactionListeners = drag;
-            const listenerOptions = {signal: drag.signal, passive: false};
-            const ownerDocument = control[0].ownerDocument;
-            let previousPoint;
-
-            function move(moveEvent) {
-                moveEvent.stopImmediatePropagation();
-                moveEvent.preventDefault();
-                const nextPoint = _eventPoint(moveEvent);
-                const lastPoint = previousPoint;
-                previousPoint = nextPoint;
-                update(nextPoint, lastPoint);
-            }
-
-            function finish(endEvent) {
-                endEvent.stopImmediatePropagation();
-                endEvent.preventDefault();
-                stopColorDrag(picker);
-                picker._callback('stop');
-            }
-
-            for (const type of ['mouseup', 'touchend', 'touchcancel']) {
-                ownerDocument.addEventListener(type, finish, listenerOptions);
-            }
-            for (const type of ['mousemove', 'touchmove']) {
-                ownerDocument.addEventListener(type, move, listenerOptions);
-            }
-
-            event.stopImmediatePropagation();
-            event.preventDefault();
-            control.focus();
-            if (!drag.signal.aborted) {
-                previousPoint = point;
-                update(point);
-            }
+        picker.controlDrag.bind(control[0], layer[0], width, height, {
+            signal: picker.shell.session.signal,
+            enabled: () => picker.opened && !picker.shell.closing && !picker.options.disabled,
+            update,
+            finish: () => picker._callback('stop')
         });
     }
 
@@ -1011,40 +1501,7 @@
 
         this.parts = {
             header: function (inst) {
-                var that = this,
-                    part = null,
-                    _html = function () {
-                        var title = inst.options.title || inst._getRegional('title'),
-                            html = '<span class="ui-dialog-title">' + title + '</span>';
-
-                        if (!inst.inline && inst.options.showCloseButton) {
-                            html += '<a href="#" class="ui-dialog-titlebar-close ui-corner-all" role="button">'
-                                + '<span class="ui-icon ui-icon-closethick">close</span></a>';
-                        }
-
-                        return '<div class="ui-dialog-titlebar ui-widget-header ui-corner-all ui-helper-clearfix">' + html + '</div>';
-                    },
-                    _onclick = function (event) {
-                        event.preventDefault();
-                        inst.close(inst.options.revert);
-                    };
-
-                this.init = function () {
-                    part = nodes(_html()).prependTo(inst.dialog);
-
-                    var close = nodes('.ui-dialog-titlebar-close', part);
-                    inst._hoverable(close);
-                    inst._focusable(close);
-                    close.on('click', _onclick);
-
-                    if (!inst.inline && inst.options.draggable) {
-                        inst.dragListeners = dragPopup(inst.panel, part[0], inst.options.containment);
-                    }
-                };
-
-                this.disable = function (disable) {
-                    nodes('.ui-dialog-titlebar-close', part)[disable ? 'off' : 'on']('click', _onclick);
-                };
+                this.init = () => inst.shell.header();
             },
 
             map: function (inst) {
@@ -2008,61 +2465,39 @@
             },
 
             footer: function (inst) {
-                var that = this,
-                    part = null,
-                    id_transparent = 'ui-colorpicker-special-transparent-' + inst.colorpicker_index,
-                    id_none = 'ui-colorpicker-special-none-' + inst.colorpicker_index,
-                    html = function () {
-                        var html = '';
-
-                        const showTransparent = inst.integration && inst.options.alpha;
-                        if (showTransparent || (!inst.inline && inst.options.showNoneButton)) {
-                            html += '<div class="ui-colorpicker-buttonset">';
-
-                            if (showTransparent) {
-                                html += '<input type="radio" name="ui-colorpicker-special-' + inst.colorpicker_index + '" id="' + id_transparent + '" class="ui-colorpicker-special-transparent"/><label for="' + id_transparent + '">' + inst._getRegional('transparent') + '</label>';
-                            }
-                            if (!inst.inline && inst.options.showNoneButton) {
-                                html += '<input type="radio" name="ui-colorpicker-special-' + inst.colorpicker_index + '" id="' + id_none + '" class="ui-colorpicker-special-none"><label for="' + id_none + '">' + inst._getRegional('none') + '</label>';
-                            }
-                            html += '</div>';
-                        }
-
-                        if (!inst.inline) {
-                            html += '<div class="ui-dialog-buttonset">';
-                            if (inst.options.showCancelButton) {
-                                html += '<button type="button" class="ui-colorpicker-cancel">' + inst._getRegional('cancel') + '</button>';
-                            }
-                            html += '<button type="button" class="ui-colorpicker-ok">' + inst._getRegional('ok') + '</button>';
-                            html += '</div>';
-                        }
-
-                        return '<div class="ui-dialog-buttonpane ui-widget-content">' + html + '</div>';
-                    };
+                let part;
+                const id = 'ui-colorpicker-special-' + inst.colorpicker_index;
+                const idTransparent = 'ui-colorpicker-special-transparent-' + inst.colorpicker_index;
+                const idNone = 'ui-colorpicker-special-none-' + inst.colorpicker_index;
 
                 this.init = function () {
-                    part = nodes(html()).appendTo(inst.dialog);
-
-                    nodes('.ui-colorpicker-ok', part).click(function () {
-                        inst.close();
-                    });
-
-                    nodes('.ui-colorpicker-cancel', part).click(function () {
-                        inst.close(true);   //cancel
-                    });
-
-                    inst.integration?.buttons(part[0]);
+                    const choices = inst.host.ownerDocument.createElement('div');
+                    choices.className = 'ui-colorpicker-buttonset';
+                    const addChoice = (name, controlId) => {
+                        const control = inst.host.ownerDocument.createElement('input');
+                        control.type = 'radio';
+                        control.name = id;
+                        control.id = controlId;
+                        control.className = 'ui-colorpicker-special-' + name;
+                        const label = inst.host.ownerDocument.createElement('label');
+                        label.htmlFor = controlId;
+                        label.textContent = inst._getRegional(name);
+                        choices.append(control, label);
+                    };
+                    if (inst.integration && inst.options.alpha) addChoice('transparent', idTransparent);
+                    if (!inst.inline && inst.options.showNoneButton) addChoice('none', idNone);
+                    part = nodes(inst.shell.footer(choices.childElementCount ? choices : null));
 
                     nodes('.ui-colorpicker-special-color', part).click(function () {
                         inst._change();
                     });
 
-                    nodes('#' + id_none, part).click(function () {
+                    nodes('#' + idNone, part).click(function () {
                         inst.color.set = false;
                         inst._change();
                     });
 
-                    nodes('#' + id_transparent, part).click(function () {
+                    nodes('#' + idTransparent, part).click(function () {
                         inst.color.setAlpha(0);
                         inst._change();
                     });
@@ -2703,11 +3138,28 @@
             throw new TypeError('ColorPicker requires a DOM element');
         }
         this.host = element;
-        this.initiallyDisabled = element.disabled;
         this.element = nodes(element);
         this.options = merge({}, ColorPicker.prototype.options, options);
         this.integration = integration;
-        this.listeners = new AbortController();
+        this.controlDrag = new PickerDragSession();
+        this.shell = new PickerDialog(element, this.options, {
+            prefix: 'colorpicker',
+            inline: !this.element.is('input') && this.options.inline !== false,
+            adapter: integration,
+            resolve: value => nodes(value)[0],
+            hooks: {
+                label: key => this._getRegional(key),
+                targets: () => this._altFields(),
+                triggerCreated: () => this._setImageBackground(),
+                prepare: () => this._prepareDialog(),
+                render: panel => this._renderParts(panel),
+                repaint: () => this._repaintAllParts(),
+                hostKeyUp: this.element.is('input') ? () => this._onInputKeyUp() : undefined,
+                finish: (cancel, outside) => this._finishEdit(cancel, outside),
+                afterFinish: () => { this.changed = false; },
+                emit: name => this._callback(name)
+            }
+        });
         integration?.attach(this);
         this._create();
     }
@@ -2785,128 +3237,31 @@
         },
 
         _create: function () {
-            var that = this,
-                text;
+            this.colorpicker_index = _colorpicker_index++;
+            this.changed = false;
+            this.mode = this.options.mode;
 
-            that.colorpicker_index = _colorpicker_index++;
-
-            that.opened = false;
-            that.generated = false;
-            that.inline = false;
-            that.changed = false;
-
-            that.dialog = null;
-            that.button = null;
-            that.image = null;
-            that.overlay = null;
-
-            that.events = {
-                window_resize: null,
-                document_keydown: null,
-                document_click_html: null
-            };
-
-            that.mode = that.options.mode;
-
-            if (that.element.is('input') || that.options.inline === false) {
-                // Initial color
-                that._setColor(that.element.is('input') ? that.element.val() : that.options.color);
-                that._callback('init');
-
-                // showOn focus
-                if (/\bfocus|all|both\b/.test(that.options.showOn)) {
-                    that.host.addEventListener('focus', function () {
-                        that.open();
-                    }, {signal: that.listeners.signal});
-                }
-                if (/\bfocus|all|both\b/.test(that.options.hideOn)) {
-                    that.host.addEventListener('focusout', function () {
-                        that.close();
-                    }, {signal: that.listeners.signal});
-                }
-
-                // showOn click
-                if (/\bclick|all|both\b/.test(that.options.showOn)) {
-                    that.host.addEventListener('click', function () {
-                        if (that.opened && /\bclick|all|both\b/.test(that.options.hideOn)) {
-                            that.close();
-                        } else {
-                            that.open();
-                        }
-                    }, {signal: that.listeners.signal});
-                }
-
-                // showOn button
-                if (/\bbutton|all|both\b/.test(that.options.showOn)) {
-                    if (that.options.buttonImage !== '') {
-                        text = that.options.buttonText || that._getRegional('button');
-
-                        that.image = nodes('<img/>').attr({
-                            'src': that.options.buttonImage,
-                            'alt': text,
-                            'title': text
-                        });
-                        if (that.options.buttonClass) {
-                            that.image.attr('class', that.options.buttonClass);
-                        }
-
-                        that._setImageBackground();
-                    }
-
-                    if (that.options.buttonImageOnly && that.image) {
-                        that.button = that.image;
-                    } else {
-                        that.button = nodes('<button type="button"></button>').html(that.image || that.options.buttonText);
-                        that.integration?.buttons(that.button[0]);
-                        that.image = that.image ? nodes('img', that.button).first() : null;
-                    }
-                    that.button.insertAfter(that.element).click(function () {
-                        if (!that.options.disabled) {
-                            if (that.opened && /\bbutton|all|both\b/.test(that.options.hideOn)) {
-                                that.close();
-                            } else {
-                                that.open();
-                            }
-                        }
-                    });
-                }
-
-                // showOn alt
-                if (/\balt|all|both\b/.test(that.options.showOn)) {
-                    for (const field of that._altFields()) {
-                        field.addEventListener('click', function () {
-                            if (that.opened && /\balt|all|both\b/.test(that.options.hideOn)) {
-                                that.close();
-                            } else {
-                                that.open();
-                            }
-                        }, {signal: that.listeners.signal});
-                    }
-                }
-
-                if (that.options.autoOpen) {
-                    that.open();
-                }
-
+            if (this.inline) {
+                this.shell.open(true);
             } else {
-                that.inline = true;
-
-                that._generate();
-                that.opened = true;
+                this._setColor(this.element.is('input') ? this.element.val() : this.options.color);
+                this._callback('init');
+                if (this.shell.lifetime.signal.aborted) return this;
+                this.shell.bindTriggers();
+                if (this.options.autoOpen) this.open();
             }
-
-            // Apply the initial disabled state.
-            (that.element.is(':disabled') || that.options.disabled) && that.disable();
-
-            // Set callback just before creation ending
-            that._callback('ready');
-
+            if (this.shell.lifetime.signal.aborted) return this;
+            if (this.element.is(':disabled') || this.options.disabled) this.disable();
+            this._callback('ready');
             return this;
         },
 
-        get panel() {
-            return this.dialog?.[0] ?? null;
-        },
+        get panel() { return this.shell.panel; },
+        get dialog() { return this.panel ? nodes(this.panel) : null; },
+        get button() { return this.shell.button ? nodes(this.shell.button) : null; },
+        get image() { return this.shell.image ? nodes(this.shell.image) : null; },
+        get opened() { return this.shell.opened; },
+        get inline() { return this.shell.inline; },
 
         changeColor: function (color, stoppedChanging = true) {
             this.color = color;
@@ -2944,28 +3299,14 @@
         },
 
         enable: function () {
-            this.element && this.element.prop('disabled', false);
-            this.button && this.button.prop('disabled', false);
-            this.dialog && this.dialog.removeClass('ui-colorpicker-disabled');
-            this.integration?.refreshButtons(this.button?.[0]);
-            this.options.disabled = false;
-
-            this.parts && each(this.parts, function (index, part) {
-                part.disable && part.disable(false);
-            });
+            this.shell.setDisabled(false);
+            callPickerParts(this.parts, 'disable', false);
         },
 
         disable: function () {
-            stopColorDrag(this);
-            this.element && this.element.prop('disabled', true);
-            this.button && this.button.prop('disabled', true);
-            this.dialog && this.dialog.addClass('ui-colorpicker-disabled');
-            this.integration?.refreshButtons(this.button?.[0]);
-            this.options.disabled = true;
-
-            this.parts && each(this.parts, function (index, part) {
-                part.disable && part.disable(true);
-            });
+            this.controlDrag.stop();
+            this.shell.setDisabled(true);
+            callPickerParts(this.parts, 'disable', true);
         },
 
         _setImageBackground: function () {
@@ -3030,365 +3371,60 @@
             return this._formatColor(format || this.options.colorFormat, this.color);
         },
 
-        _generateInline: function () {
-            var that = this;
-
-            nodes(that.element).html(that.options.inlineFrame ? _container_inlineFrame : _container_inline);
-
-            that.dialog = nodes('.ui-colorpicker', that.element);
-            that.dialog.addClass(that.integration ? 'colorpicker-themed' : 'colorpicker-native');
+        _prepareDialog: function () {
+            if (this.inline) this._setColor(this.options.color);
+            else if (this.element.is('input')) this._setColor(this.element.val());
         },
 
-        _generatePopup: function () {
-            var that = this;
-
-            that.dialog = nodes(_container_popup).appendTo('body');
-            that.dialog.addClass(that.integration ? 'colorpicker-themed' : 'colorpicker-native');
-
-            // Close on clicking outside window and controls
-            if (that.events.document_click_html === null) {
-                nodes(document).on('touchstart click', that.events.document_click_html = function (event) {
-                    if (!that.opened || event.target === that.element[0] || that.overlay) {
-                        return;
-                    }
-
-                    // Check if clicked on any part of dialog
-                    if (that.dialog.is(event.target) || that.dialog.has(event.target).length > 0) {
-                        that.element.blur();	// inside window!
-                        return;
-                    }
-
-                    // Check if clicked on known external elements
-                    var p,
-                        parents = nodes(event.target).parents();
-                    // add the event.target in case of buttonImageOnly and closeOnOutside both are set to true
-                    parents.push(event.target);
-                    for (p = 0; p <= parents.length; ++p) {
-                        // button
-                        if (that.button !== null && parents[p] === that.button[0]) {
-                            return;
-                        }
-                        // showOn alt
-                        if (/\balt|all|both\b/.test(that.options.showOn) && that._altFields().is(parents[p])) {
-                            return;
-                        }
-                    }
-
-                    // no closeOnOutside
-                    if (!that.options.closeOnOutside) {
-                        return;
-                    }
-
-                    // bring back the previous color if cancelOnExit is set to true
-                    if (that.options.cancelOnExit) {
-                        that.color = that.currentColor.copy();
-                        that._change();
-                    }
-
-                    that.close(that.options.revert);
-                });
-            }
-
-            if (that.events.document_keydown === null) {
-                nodes(document).on('keydown', that.events.document_keydown = function (event) {
-                    // close on ESC key
-                    if (that.opened && event.keyCode === 27 && that.options.closeOnEscape) {
-                        that.close(that.options.revert);
-                    }
-
-                    // OK on Enter key
-                    if (that.opened && event.keyCode === 13 && that.options.okOnEnter) {
-                        that.close();
-                    }
-                });
-            }
-
-            if (that.hasInputListeners) return;
-            that.hasInputListeners = true;
-
-            // Close (with OK) on tab key in element
-            that._listenForHostKey('keydown', function (event) {
-                if (event.keyCode === 9) {
-                    that.close();
-                }
-            });
-            if (!that.element.is('input')) return;
-
-            that._listenForHostKey('keyup', function () {
-                var color = that._parseColor(that.element.val());
-                if (color && !that.color.equals(color)) {
-                    that.color = color;
-                    that._change();
-                }
-            });
+        _renderParts: function (panel) {
+            this.parts = createPickerParts(this.options.parts, registry.partslists, registry.parts, this.inline, this);
+            const table = nodes(renderPartsTable(this.options.layout, this.parts, 'ui-colorpicker')).appendTo(panel);
+            if (this.options.inlineFrame) table.addClass('ui-dialog-content ui-widget-content');
+            callPickerParts(this.parts, 'init');
+            this._updateAllParts();
+            if (this.options.disabled) this.disable();
         },
 
-        _listenForHostKey: function (type, handler) {
-            const signal = this.listeners.signal;
-            if (this.integration) this.integration.listenForHostKey(type, handler, signal);
-            else this.host.addEventListener(type, handler, {signal});
-        },
-
-        _generate: function () {
-            var that = this,
-                parts_list,
-                table;
-
-            if (that.inline) {
-                that._setColor(that.options.color);
-            } else if (that.element.is('input')) {
-                that._setColor(that.element.val());
-            }
-
-            that[that.inline ? '_generateInline' : '_generatePopup']();
-
-            // Determine the parts to include in this colorpicker
-            if (typeof that.options.parts === 'string') {
-                if (registry.partslists[that.options.parts]) {
-                    parts_list = registry.partslists[that.options.parts];
-                } else {
-                    // automatic
-                    parts_list = registry.partslists[that.inline ? 'inline' : 'popup'];
-                }
-            } else {
-                parts_list = that.options.parts;
-            }
-
-            // Add any parts to the internal parts list
-            that.parts = {};
-            each(parts_list, function (index, part) {
-                if (registry.parts[part]) {
-                    that.parts[part] = new registry.parts[part](that);
-                }
-            });
-
-            if (!that.generated) {
-                table = nodes(renderPartsTable(that.options.layout, that.parts, 'ui-colorpicker')).appendTo(that.dialog);
-                if (that.options.inlineFrame) {
-                    table.addClass('ui-dialog-content ui-widget-content');
-                }
-
-                that._initAllParts();
-                that._updateAllParts();
-                that.generated = true;
-                if (that.options.disabled) that.disable();
-            }
-        },
-
-        _effect: function (show, callback) {
-            this.animation?.cancel();
-            const dialog = this.dialog[0];
-            if (this.integration?.effect(dialog, show, this.options, callback)) return;
-            if (show) this.dialog.show();
-            const {showAnim, duration} = this.options;
-            const speeds = {fast: 200, slow: 600};
-            const milliseconds = speeds[duration] ?? Number(duration);
-            if ((showAnim === 'fadeIn' || showAnim === 'slideDown') && milliseconds > 0) {
-                const frames = showAnim === 'slideDown' ?
-                    [{clipPath: 'inset(0 0 100% 0)'}, {clipPath: 'inset(0)'}] :
-                    [{opacity: 0}, {opacity: 1}];
-                this.animation = dialog.animate(show ? frames : frames.reverse(), milliseconds);
-                this.animation.onfinish = () => {
-                    if (!show) this.dialog.hide();
-                    callback?.();
-                };
-            } else {
-                if (!show) this.dialog.hide();
-                callback?.();
+        _onInputKeyUp: function () {
+            const color = this._parseColor(this.element.val());
+            if (color && !this.color.equals(color)) {
+                this.color = color;
+                this._change();
             }
         },
 
         open: function () {
-            var that = this,
-                zIndex,
-                element,
-                position;
-
-            if (!that.opened && !that.options.disabled && !that.listeners.signal.aborted) {
-                that._generate();
-
-                if (that.inline) {
-                    that.opened = true;
-                    that._callback('open');
-                    if (that.opened) that._repaintAllParts();
-                    return;
-                }
-
-                if (that.element.is(':hidden')) {
-                    element = nodes('<div/>').insertBefore(that.element);
-                } else {
-                    element = that.element;
-                }
-
-                // Automatically find highest z-index.
-                zIndex = 0;
-                nodes(that.element[0]).parents().each(function () {
-                    var z = nodes(this).css('z-index');
-                    if ((typeof (z) === 'number' || typeof (z) === 'string') && z !== '' && !isNaN(z)) {
-                        if (z > zIndex) {
-                            zIndex = parseInt(z, 10);
-                            return false;
-                        }
-                    } else {
-                        nodes(this).siblings().each(function () {
-                            var z = nodes(this).css('z-index');
-                            if ((typeof (z) === 'number' || typeof (z) === 'string') && z !== '' && !isNaN(z)) {
-                                if (z > zIndex) {
-                                    zIndex = parseInt(z, 10);
-                                }
-                            }
-                        });
-                    }
-                });
-
-                zIndex += 2;
-                that.dialog.css('z-index', zIndex);
-
-                if (that.options.modal) {
-                    that.overlay = nodes('<div class="ui-widget-overlay colorpicker-overlay"></div>').appendTo('body').css('z-index', zIndex - 1);
-                    if (!that.integration) that.overlay.addClass('colorpicker-native-overlay');
-
-                    if (that.events.window_resize !== null) {
-                        nodes(window).off('resize', that.events.window_resize);
-                    }
-
-                    that.events.window_resize = function () {
-                        if (that.overlay) {
-                            that.overlay.width(nodes(document).width());
-                            that.overlay.height(nodes(document).height());
-                        }
-                    };
-
-                    nodes(window).on('resize', that.events.window_resize);
-                    that.events.window_resize();
-                }
-
-                if (that.options.position) {
-                    position = merge({}, that.options.position);
-                    if (!position.of || position.of === 'element') {
-                        position.of = element[0];
-                    }
-                } else {
-                    position = {
-                        my: 'left top',
-                        at: 'left bottom',
-                        of: element[0],
-                        collision: 'flip'
-                    };
-                }
-                // Measure the visible popup before an effect can save its inline styles.
-                that.dialog.show();
-                if (!that.integration?.position(that.dialog[0], position)) {
-                        placePopup(that.dialog[0], {
-                            ...position,
-                            of: nodes(position.of)[0],
-                            within: nodes(position.within)[0]
-                        });
-                    }
-                that.dialog.hide();
-                if (element !== that.element) element.remove();
-
-                that._effect(true);
-                that.opened = true;
-                that._callback('open');
-
-                if (that.opened) that._repaintAllParts();
-            }
+            this.shell.open();
         },
 
         close: function (cancel) {
-            var that = this;
+            this.shell.close(cancel);
+        },
 
-            if (!that.opened || that.closing) {
-                return;
+        _finishEdit: function (cancel, outside) {
+            this.controlDrag.stop();
+            if (outside && this.options.cancelOnExit) {
+                this.color = this.currentColor.copy();
+                this._change();
+                if (this.shell.lifetime.signal.aborted) return;
             }
-
-            that.closing = true;
-            stopColorDrag(that);
             if (cancel) {
-                that.color = that.currentColor.copy();
-                that._change();
+                this.color = this.currentColor.copy();
+                this._change();
+                if (this.shell.lifetime.signal.aborted) return;
             } else {
-                that.currentColor = that.color.copy();
+                this.currentColor = this.color.copy();
             }
-            if (!that.options.altOnChange) that._setAltField();
-            that._callback(cancel ? 'cancel' : 'ok');
-            if (that.listeners.signal.aborted) return;
-            that.changed = false;
-
-            if (that.overlay) {
-                nodes(window).off('resize', that.events.window_resize);
-                that.overlay.remove();
-                that.overlay = null;
-            }
-
-            // tear down the interface
-            that.dragListeners?.abort();
-            that._effect(false, function () {
-                that.closing = false;
-                that._removeDialog();
-                that.generated = false;
-
-                that.opened = false;
-                that._callback('close');
-            });
+            if (!this.options.altOnChange) this._setAltField();
         },
 
         destroy: function () {
-            var that = this;
-            if (that.events.document_click_html !== null) {
-                nodes(document).off('touchstart click', that.events.document_click_html);
-            }
-
-            if (that.events.document_keydown !== null) {
-                nodes(document).off('keydown', that.events.document_keydown);
-            }
-
-            if (that.events.window_resize !== null) {
-                nodes(window).off('resize', that.events.window_resize);
-            }
-
-            this.listeners.abort();
-            if (this.initiallyDisabled !== undefined) this.host.disabled = this.initiallyDisabled;
-            this.animation?.cancel();
-            this.dragListeners?.abort();
-            stopColorDrag(this);
-            this.integration?.stop(this.dialog?.[0]);
-            this.opened = false;
-
-            if (this.overlay) {
-                this.overlay.remove();
-                this.overlay = null;
-            }
-
-            this._removeDialog();
-
-            if (this.image !== null) {
-                this.image.remove();
-            }
-
-            if (this.button !== null) {
-                if (this.integration) this.integration.remove(this.button[0]);
-                else this.button.remove();
-            }
-        },
-
-        _removeDialog: function () {
-            if (!this.dialog) return;
-            if (this.integration) this.integration.remove(this.panel);
-            else this.dialog.remove();
-            this.dialog = null;
+            this.controlDrag.stop();
+            this.shell.destroy();
         },
 
         _trigger: function (name, data) {
-            const event = new this.host.ownerDocument.defaultView.CustomEvent('colorpicker:' + name, {
-                detail: data,
-                bubbles: true,
-                cancelable: true
-            });
-            const accepted = this.host.dispatchEvent(event);
-            if (this.integration) return this.integration.trigger(name, data) && accepted;
-            return this.options[name]?.call(this.host, event, data) !== false && accepted;
+            return emitPickerEvent(this.host, 'colorpicker', name, data, this.options[name], this.integration);
         },
 
         _callback: function (callback) {
@@ -3424,28 +3460,12 @@
             }
         },
 
-        _initAllParts: function () {
-            each(this.parts, function (index, part) {
-                if (part.init) {
-                    part.init();
-                }
-            });
-        },
-
         _updateAllParts: function () {
-            each(this.parts, function (index, part) {
-                if (part.update) {
-                    part.update();
-                }
-            });
+            callPickerParts(this.parts, 'update');
         },
 
         _repaintAllParts: function () {
-            each(this.parts, function (index, part) {
-                if (part.repaint) {
-                    part.repaint();
-                }
-            });
+            callPickerParts(this.parts, 'repaint');
         },
 
         _change: function (stoppedChanging /* = true */) {
@@ -3485,24 +3505,6 @@
             if (typeof stoppedChanging === 'undefined' ? true : !!stoppedChanging) {
                 this._callback('stop');
             }
-        },
-
-        // This will be deprecated by jQueryUI 1.9 widget
-        _hoverable: function (e) {
-            e.hover(function () {
-                e.addClass('ui-state-hover');
-            }, function () {
-                e.removeClass('ui-state-hover');
-            });
-        },
-
-        // This will be deprecated by jQueryUI 1.9 widget
-        _focusable: function (e) {
-            e.focus(function () {
-                e.addClass('ui-state-focus');
-            }).blur(function () {
-                e.removeClass('ui-state-focus');
-            });
         },
 
         _getRegional: function (name) {
@@ -3743,6 +3745,8 @@
             return text;
         }
     }));
+
+    ColorPicker._createJQueryPickerAdapter = createJQueryPickerAdapter;
 
     return Object.assign(ColorPicker, registry);
 }));

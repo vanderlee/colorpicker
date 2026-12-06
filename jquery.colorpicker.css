@@ -241,17 +241,14 @@
   cursor: default !important;
 }
 
+/* BEGIN GENERATED PICKER DIALOG STYLES */
+/* Source: vanderlee/picker-core @ 491ce22b3f79ddc6a5414df8ef24e6e349d21d20 */
 /* Structural styles shared by standalone and themed popups. */
 .ui-colorpicker-dialog {
   position: absolute;
 }
 
 .ui-colorpicker .ui-dialog-titlebar {
-  touch-action: none;
-}
-
-.ui-colorpicker-map,
-.ui-colorpicker-bar {
   touch-action: none;
 }
 
@@ -322,6 +319,12 @@
 
 .colorpicker-native .ui-dialog-buttonset {
   margin-inline-start: auto;
+}
+/* END GENERATED PICKER DIALOG STYLES */
+
+.ui-colorpicker-map,
+.ui-colorpicker-bar {
+  touch-action: none;
 }
 
 .ui-colorpicker-slider {
