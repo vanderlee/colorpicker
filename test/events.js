@@ -264,3 +264,19 @@ test('Destroying from an OK handler tears down the popup without a late close ev
   picker.open();
   equal(picker.panel, null, 'Destroyed instance does not reopen');
 });
+
+test('deferred alternate output writes the committed or restored color', function () {
+  var host = $('<input value="#ff0000">').appendTo('#qunit-fixture')[0];
+  var preview = $('<div style="background-color: black">').appendTo('#qunit-fixture')[0];
+  var picker = new ColorPicker(host, {altField: preview, altOnChange: false, showOn: '', showAnim: ''});
+  picker.open();
+  picker.changeColor(new ColorPicker.Color(0, 0, 1));
+  equal(preview.style.backgroundColor, 'black', 'Preview leaves the output untouched');
+  picker.close(true);
+  equal(preview.style.backgroundColor, 'rgb(255, 0, 0)', 'Cancel publishes the restored color');
+  picker.open();
+  picker.changeColor(new ColorPicker.Color(0, 0, 1));
+  picker.close();
+  equal(preview.style.backgroundColor, 'rgb(0, 0, 255)', 'Apply publishes the accepted color');
+  picker.destroy();
+});

@@ -20,7 +20,7 @@
 
     if (!core) throw new Error('Load Picker Core before ColorPicker');
     const {
-        PickerDialog, PickerDragSession, emitPickerEvent, createJQueryPickerAdapter
+        PickerDialog, PickerDragSession, emitPickerEvent, createJQueryPickerAdapter, createAlternateOutput
     } = core;
 
     function isPlainObject(value) {
@@ -2385,6 +2385,10 @@
         this.options = merge({}, ColorPicker.prototype.options, options);
         this.integration = integration;
         this.controlDrag = new PickerDragSession();
+        this.altOutput = createAlternateOutput(element.ownerDocument, this.options, {
+            select: selector => integration ? integration.select(selector) : nodes(selector),
+            write: targets => this._writeAltFields(nodes(targets))
+        });
         this.shell = new PickerDialog(element, this.options, {
             prefix: 'colorpicker',
             inline: !this.element.is('input') && this.options.inline !== false,
@@ -2393,7 +2397,7 @@
             parts: {owner: this, presets: registry.partslists, registry: registry.parts},
             hooks: {
                 label: key => this._getRegional(key),
-                targets: () => this._altFields(),
+                targets: this.altOutput.targets,
                 triggerCreated: () => this._setImageBackground(),
                 prepare: () => this._prepareDialog(),
                 hostKeyUp: this.element.is('input') ? () => this._onInputKeyUp() : undefined,
@@ -2555,43 +2559,30 @@
             }
         },
 
-        _altFields: function () {
-            const field = this.options.altField;
-            return nodes(this.integration ? this.integration.select(field) : field);
-        },
-
-        /**
-         * If an alternate field is specified, set it according to the current color.
-         */
-        _setAltField: function () {
-            if (this.options.altField && this.options.altProperties) {
-                var $altField = this._altFields(),
-                    index,
-                    property,
-                    properties = this.options.altProperties.split(',');
-
-                for (index = 0; index < properties.length; ++index) {
-                    property = (properties[index]).trim();
-                    switch (property) {
-                        case 'color':
-                        case 'fill':
-                        case 'stroke':
-                        case 'background-color':
-                        case 'backgroundColor':
-                        case 'outline-color':
-                        case 'border-color':
-                            $altField.css(property, this.color.set ? this.color.toCSS() : '');
-                            break;
-                    }
+        _writeAltFields: function ($altField) {
+            if (!this.options.altProperties) return;
+            const properties = this.options.altProperties.split(',');
+            for (const entry of properties) {
+                const property = entry.trim();
+                switch (property) {
+                    case 'color':
+                    case 'fill':
+                    case 'stroke':
+                    case 'background-color':
+                    case 'backgroundColor':
+                    case 'outline-color':
+                    case 'border-color':
+                        $altField.css(property, this.color.set ? this.color.toCSS() : '');
+                        break;
                 }
-
-                if (this.options.altContrast) {
-                    $altField.css('color', this.color.set ? _contrastTextColor(this.color) : '');
-                }
-
-                this.options.altAlpha &&
-                $altField.css('opacity', this.color.set ? this.color.getAlpha() : '');
             }
+
+            if (this.options.altContrast) {
+                $altField.css('color', this.color.set ? _contrastTextColor(this.color) : '');
+            }
+
+            this.options.altAlpha &&
+            $altField.css('opacity', this.color.set ? this.color.getAlpha() : '');
         },
 
         _setColor: function (text) {
@@ -2599,7 +2590,7 @@
             this.currentColor = this.color.copy();
 
             this._setImageBackground();
-            if (this.options.altOnChange) this._setAltField();
+            this.altOutput.preview();
         },
 
         setColor: function (text) {
@@ -2646,7 +2637,7 @@
             } else {
                 this.currentColor = this.color.copy();
             }
-            if (!this.options.altOnChange) this._setAltField();
+            this.altOutput.flushDeferred();
         },
 
         destroy: function () {
@@ -2721,7 +2712,7 @@
             if (!this.inline) this._setImageBackground();
 
             // Set the alt field
-            if (this.options.altOnChange) this._setAltField();
+            this.altOutput.preview();
 
             // update color option
             this.options.color = this.color.set ? this.color.toCSS() : '';
