@@ -7,3 +7,4 @@
 /npm-debug.log
 /scripts/*
 !/scripts/validate-package.js
+!/scripts/build-standalone.js

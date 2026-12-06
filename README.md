@@ -604,10 +604,18 @@ Colorpicker uses a Color object internally to represent a color and convert
 between the supported color models.
 Create a color with `new ColorPicker.Color()`. The wrapper also exposes it as `$.colorpicker.Color`.
 
-### Updating the shared picker code
+### Building ColorPicker
 
-ColorPicker bundles the shared dialog controller, interaction helpers, parts
-rendering, and styles from `vanderlee/picker-core`. The browser scripts and npm
-package are self-contained. From the Picker Core checkout, run
-`node scripts/sync.js colorpicker ../colorpicker` and commit the generated
-changes to `colorpicker.js` and `jquery.colorpicker.css`.
+Edit `src/colorpicker.js`. It imports `@vanderlee/picker-core` as a development
+dependency pinned to a Git commit. Installing development dependencies requires
+read access to the private Picker Core repository.
+
+Run `npm install --no-package-lock` and `npm run build:standalone`. Commit the
+generated `colorpicker.js`, `jquery.colorpicker.css`, and `standalone.html`
+along with your source changes. Run `npm run build:check` to verify the generated
+files. To upgrade Picker Core, update its commit in `package.json`, refresh
+`yarn.lock` with Yarn 1, and rebuild.
+
+The npm package and classic browser script include the built Picker Core code.
+They can be used without private GitHub access. The existing CommonJS, ESM,
+and classic script entry points are unchanged.

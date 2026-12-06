@@ -42,9 +42,12 @@
     "build:standalone": "node scripts/build-standalone.js",
     "test": "node scripts/validate-package.js",
     "pack:check": "npm pack --dry-run",
-    "test:browser": "node scripts/test-browser.js"
+    "test:browser": "node scripts/test-browser.js",
+    "build:check": "node scripts/build-standalone.js --check"
   },
   "devDependencies": {
+    "@vanderlee/picker-core": "git+https://github.com/vanderlee/picker-core.git#491ce22b3f79ddc6a5414df8ef24e6e349d21d20",
+    "esbuild": "0.27.2",
     "eslint": "^5.15.1",
     "jquery": "3.7.1",
     "jquery-ui": "1.14.1",
