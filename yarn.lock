@@ -366,9 +366,9 @@
     "@types/unist" "*"
     "@types/vfile-message" "*"
 
-"@vanderlee/picker-core@git+https://github.com/vanderlee/picker-core.git#0dc70e64b806a2fc67cbdebcc9c8590c0f630fd9":
+"@vanderlee/picker-core@git+https://github.com/vanderlee/picker-core.git#v0.1.0":
   version "0.1.0"
-  resolved "git+https://github.com/vanderlee/picker-core.git#0dc70e64b806a2fc67cbdebcc9c8590c0f630fd9"
+  resolved "git+https://github.com/vanderlee/picker-core.git#1604befbf17dbddb8c54f8ce90ed7a1e23cc2561"
 
 acorn-jsx@^5.0.0:
   version "5.0.1"

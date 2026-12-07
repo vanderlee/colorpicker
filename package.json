@@ -46,7 +46,7 @@
     "test:browser": "node scripts/test-browser.js"
   },
   "devDependencies": {
-    "@vanderlee/picker-core": "git+https://github.com/vanderlee/picker-core.git#0dc70e64b806a2fc67cbdebcc9c8590c0f630fd9",
+    "@vanderlee/picker-core": "git+https://github.com/vanderlee/picker-core.git#v0.1.0",
     "esbuild": "0.27.2",
     "eslint": "^5.15.1",
     "jquery": "3.7.1",

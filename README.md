@@ -606,8 +606,8 @@ Create a color with `new ColorPicker.Color()`. The wrapper also exposes it as `$
 
 ### Building from source
 
-Maintainers need GitHub read access to the private Picker Core repository.
-Install development dependencies with `npm install --no-package-lock`, then run:
+The build uses a Picker Core release tag from GitHub.
+Install development dependencies with `yarn install --frozen-lockfile`, then run:
 
 ```sh
 npm run build
