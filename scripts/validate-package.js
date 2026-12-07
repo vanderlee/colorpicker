@@ -7,6 +7,7 @@ const { spawnSync } = require('child_process');
 const root = path.resolve(__dirname, '..');
 const sourceEntries = [
   'colorpicker.js',
+  'src/colorpicker.js',
   'colorpicker.mjs',
   'jquery.colorpicker.js',
   'jquery.colorpicker.mjs',

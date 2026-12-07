@@ -39,11 +39,15 @@
   ],
   "license": "MIT",
   "scripts": {
+    "build": "picker-core-build",
+    "build:check": "picker-core-build --check",
     "test": "node scripts/validate-package.js",
     "pack:check": "npm pack --dry-run",
     "test:browser": "node scripts/test-browser.js"
   },
   "devDependencies": {
+    "@vanderlee/picker-core": "git+https://github.com/vanderlee/picker-core.git#0dc70e64b806a2fc67cbdebcc9c8590c0f630fd9",
+    "esbuild": "0.27.2",
     "eslint": "^5.15.1",
     "jquery": "3.7.1",
     "jquery-ui": "1.14.1",
@@ -82,7 +86,11 @@
       "optional": true
     }
   },
-  "dependencies": {
-    "@vanderlee/picker-core": "0.1.0"
+  "pickerBuild": {
+    "entry": "src/colorpicker.js",
+    "script": "colorpicker.js",
+    "theme": "src/jquery.colorpicker.css",
+    "stylesheet": "jquery.colorpicker.css",
+    "global": "ColorPicker"
   }
 }
