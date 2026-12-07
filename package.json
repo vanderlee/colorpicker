@@ -53,8 +53,8 @@
     "jquery-ui": "1.14.1",
     "playwright-core": "1.58.2",
     "qunitjs": "1.23.1",
-    "stylelint": "^9.10.1",
-    "stylelint-config-recommended": "^2.1.0"
+    "stylelint": "^18.2.0",
+    "stylelint-config-recommended": "^19.1.0"
   },
   "module": "colorpicker.mjs",
   "exports": {
