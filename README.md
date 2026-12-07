@@ -51,7 +51,7 @@ const picker = new ColorPicker(input, {alpha: true});
 picker.setColor('#4078c0');
 ```
 
-Use a stylesheet link when serving files directly. Load `colorpicker.js` as a classic script for the global `ColorPicker`, or import `colorpicker.mjs` as a browser module. In CommonJS, `require('vanderlee-colorpicker')` returns the constructor.
+When serving files directly, load `jquery.colorpicker.css` and `colorpicker.js`. For browser modules, import `colorpicker.mjs`. In CommonJS, `require('vanderlee-colorpicker')` returns the constructor.
 
 The instance exposes `open()`, `close(cancel)`, `getColor(format)`, `setColor(color)`, `option()`, `enable()`, `disable()`, and `destroy()`. Call `option(name)` to read one option, `option(name, value)` to set one, and `option({ ... })` to set several. An input opens a popup and a non-input element hosts an inline picker by default.
 
@@ -603,3 +603,17 @@ Objects
 Colorpicker uses a Color object internally to represent a color and convert
 between the supported color models.
 Create a color with `new ColorPicker.Color()`. The wrapper also exposes it as `$.colorpicker.Color`.
+
+### Building from source
+
+The build uses a Picker Core release tag from GitHub.
+Install development dependencies with `yarn install --frozen-lockfile`, then run:
+
+```sh
+npm run build
+npm run build:check
+```
+
+Edit `src/colorpicker.js` and `src/jquery.colorpicker.css`, and commit the
+generated root script and stylesheet. The package and browser demos use those
+checked-in files and need no build step or separate Picker Core install.

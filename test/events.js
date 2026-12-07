@@ -218,3 +218,65 @@ test('the themed widget retains its alpha label and Transparent shortcut', funct
   equal(input.colorpicker('getColor', '#HEXA'), '#4078c000', 'The radio sets opacity to zero');
   input.colorpicker('destroy');
 });
+
+test('Modal popup owns focus and restores it on Escape', function () {
+  var host = $('<input value="#4078c0">').appendTo('#qunit-fixture')[0];
+  var picker = new ColorPicker(host, {showOn: '', showAnim: '', modal: true, parts: ['header', 'footer']});
+  host.focus();
+  picker.open();
+  var panel = picker.panel;
+  equal(panel.getAttribute('role'), 'dialog', 'Popup is exposed as a dialog');
+  equal(panel.getAttribute('aria-modal'), 'true', 'Modal state is exposed');
+  equal(document.activeElement, panel, 'Modal receives initial focus');
+  panel.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', bubbles: true, cancelable: true}));
+  equal(document.activeElement, panel.querySelector('.ui-dialog-titlebar-close'), 'Tab enters the modal controls');
+  document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+  equal(picker.panel, null, 'Escape removes the dialog');
+  equal(document.querySelector('.colorpicker-overlay'), null, 'Escape removes the overlay');
+  equal(document.activeElement, host, 'Focus returns to the host');
+  picker.destroy();
+});
+
+test('Escape dismisses only the topmost popup', function () {
+  var first = new ColorPicker($('<input>').appendTo('#qunit-fixture')[0], {showOn: '', showAnim: ''});
+  var second = new ColorPicker($('<input>').appendTo('#qunit-fixture')[0], {showOn: '', showAnim: ''});
+  first.open();
+  second.open();
+  second.panel.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+  ok(first.panel, 'First popup stays open');
+  equal(second.panel, null, 'Topmost popup closes');
+  first.destroy();
+  second.destroy();
+});
+
+test('Destroying from an OK handler tears down the popup without a late close event', function () {
+  var host = $('<input value="#4078c0">').appendTo('#qunit-fixture')[0];
+  var picker = new ColorPicker(host, {showOn: 'button', showAnim: '', modal: true});
+  var closed = 0;
+  host.addEventListener('colorpicker:ok', function () { picker.destroy(); });
+  host.addEventListener('colorpicker:close', function () { closed++; });
+  picker.open();
+  picker.close();
+  equal(picker.panel, null, 'Panel is removed');
+  equal(document.querySelector('.colorpicker-overlay'), null, 'Overlay is removed');
+  equal(picker.button, null, 'Trigger is removed');
+  equal(closed, 0, 'No close event runs after destruction');
+  picker.open();
+  equal(picker.panel, null, 'Destroyed instance does not reopen');
+});
+
+test('deferred alternate output writes the committed or restored color', function () {
+  var host = $('<input value="#ff0000">').appendTo('#qunit-fixture')[0];
+  var preview = $('<div style="background-color: black">').appendTo('#qunit-fixture')[0];
+  var picker = new ColorPicker(host, {altField: preview, altOnChange: false, showOn: '', showAnim: ''});
+  picker.open();
+  picker.changeColor(new ColorPicker.Color(0, 0, 1));
+  equal(preview.style.backgroundColor, 'black', 'Preview leaves the output untouched');
+  picker.close(true);
+  equal(preview.style.backgroundColor, 'rgb(255, 0, 0)', 'Cancel publishes the restored color');
+  picker.open();
+  picker.changeColor(new ColorPicker.Color(0, 0, 1));
+  picker.close();
+  equal(preview.style.backgroundColor, 'rgb(0, 0, 255)', 'Apply publishes the accepted color');
+  picker.destroy();
+});
